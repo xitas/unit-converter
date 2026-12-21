@@ -22,6 +22,7 @@ test('format writes zero as 0 and non-finite values as empty', () => {
 });
 
 test('format switches to exponent notation for very large and very small values', () => {
+  assert.equal(format(1.5e-7, 6), '1.5e-7');
   assert.equal(format(1e15, 6), '1e+15');
   assert.equal(format(1.5e20, 6), '1.5e+20');
   assert.equal(format(-2.345678e30, 4), '-2.346e+30');
@@ -85,13 +86,27 @@ test('format boundary at 1e15: exponent notation from 1e15 up, in both signs', (
   }
 });
 
-test('format boundary at 1e-9: exponent notation below it, the right value at it', () => {
+test('format boundary at 1e-6: plain from 1e-6 up, exponent notation below it', () => {
   for (const p of PRECISIONS) {
-    assert.match(format(9.999e-10, p), /e-10$/);
-    assert.match(format(-9.999e-10, p), /^-.*e-10$/);
-    assert.equal(Number(format(1e-9, p)), 1e-9);
-    assert.equal(Number(format(-1e-9, p)), -1e-9);
+    assert.equal(format(1e-6, p), '0.000001');
+    assert.equal(format(-1e-6, p), '-0.000001');
+    assert.equal(format(1.23e-6, p), '0.00000123');
+    assert.equal(format(1.23e-7, p), '1.23e-7');
+    assert.equal(format(-1.23e-7, p), '-1.23e-7');
+    assert.equal(format(1.23e-10, p), '1.23e-10');
+    assert.match(format(9.99e-7, p), /^9\.99e-7$/);
   }
+});
+
+test('the notation follows the rounded value', () => {
+  // Rounds up to 1e15: written like 1e15.
+  assert.equal(format(999999999999999.9, 6), '1e+15');
+  assert.equal(format(-999999999999999.9, 10), '-1e+15');
+  assert.equal(format(999999999999999.9, 6), format(1e15, 6));
+  // Rounds up to 1e-6: written like 1e-6.
+  assert.equal(format(9.99999e-7, 4), '0.000001');
+  assert.equal(format(9.99999e-7, 4), format(1e-6, 4));
+  assert.equal(format(9.99999e-7, 10), '9.99999e-7');
 });
 
 test('format text always reads back as the rounded value', () => {

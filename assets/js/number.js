@@ -10,14 +10,18 @@ var NumberText = (function () {
     return decimal === ',' ? text.replace('.', ',') : text;
   }
 
+  /* Plain numbers from 1e-6 up to (not including) 1e15, exponent notation
+     outside that range. The notation is chosen after rounding, so a value
+     that rounds up to 1e15 is written like 1e15 itself. */
   function plainOrExponent(n, digits) {
     if (!isFinite(n)) return '';
-    if (n === 0) return '0';
-    const abs = Math.abs(n);
-    if (abs >= 1e15 || abs < 1e-9) {
-      return n.toExponential(Math.max(0, digits - 1)).replace(/\.?0+e/, 'e');
+    const rounded = Number(n.toPrecision(digits));
+    if (rounded === 0) return '0';
+    const abs = Math.abs(rounded);
+    if (abs >= 1e15 || abs < 1e-6) {
+      return rounded.toExponential(Math.max(0, digits - 1)).replace(/\.?0+e/, 'e');
     }
-    return String(Number(n.toPrecision(digits)));
+    return String(rounded);
   }
 
   /* The decimal separator of a language, such as 'en-US' or 'de-DE', from
