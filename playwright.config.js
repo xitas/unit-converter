@@ -1,0 +1,39 @@
+'use strict';
+// Browser tests: Chromium and Firefox, each from file:// and from the local
+// server that behaves like GitHub Pages (tools/server.js).
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { defineConfig } = require('@playwright/test');
+
+const PORT = 4173;
+const FILE_URL = pathToFileURL(path.join(__dirname, 'index.html')).href;
+const SERVER_URL = 'http://127.0.0.1:' + PORT + '/unit-converter/';
+
+const project = (browserName, where) => ({
+  name: browserName + '-' + where,
+  use: { browserName, baseURL: where === 'file' ? FILE_URL : SERVER_URL }
+});
+
+module.exports = defineConfig({
+  testDir: 'tests/browser',
+  outputDir: 'test-results',
+  timeout: 15000,
+  expect: { timeout: 5000 },
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: 'list',
+  use: { trace: 'retain-on-failure' },
+  webServer: {
+    command: 'node tools/server.js ' + PORT,
+    url: SERVER_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 15000
+  },
+  projects: [
+    project('chromium', 'file'),
+    project('chromium', 'server'),
+    project('firefox', 'file'),
+    project('firefox', 'server')
+  ]
+});

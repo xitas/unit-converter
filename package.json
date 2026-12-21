@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:slow": "node --test \"tests/slow/*.test.js\"",
+    "test:browser": "playwright test",
     "serve": "node tools/server.js"
   },
   "devDependencies": {

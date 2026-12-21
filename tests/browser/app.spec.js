@@ -1,0 +1,73 @@
+'use strict';
+// Few, broad tests of what needs a real page. Conversion details are
+// covered by the unit tests.
+const { test, expect, animationsDone } = require('./fixtures.js');
+
+test('loads every script in order and shows the default conversion', async ({ app }) => {
+  const globals = await app.evaluate(() => [typeof Units, typeof Convert, typeof NumberText, typeof Settings, typeof App]);
+  expect(globals).toEqual(['object', 'object', 'object', 'object', 'object']);
+  await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Length');
+  await expect(app.locator('#fromValue')).toHaveValue('1');
+  await expect(app.locator('#fromUnit')).toHaveValue('km');
+  await expect(app.locator('#toUnit')).toHaveValue('mi');
+  await expect(app.locator('#toValue')).toHaveValue('0.621371');
+  await expect(app.locator('#formula')).toHaveText('1 km = 0.621371 mi');
+  await expect(app.locator('#results button')).toHaveCount(9);
+});
+
+test('converts both ways, swaps, and uses a unit clicked in the list', async ({ app }) => {
+  const from = app.locator('#fromValue');
+  const to = app.locator('#toValue');
+
+  await from.fill('1,234.5');
+  await expect(to).toHaveValue('767.083');
+  await expect(app.locator('#resultsTitle')).toHaveText('1234.5 km in every unit');
+
+  await to.fill('10');
+  await expect(from).toHaveValue('16.0934');
+
+  await from.fill('abc');
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
+  await expect(to).toHaveValue('');
+  await expect(app.locator('#copy')).toBeDisabled();
+
+  await from.fill('2');
+  await app.locator('#swap').click();
+  await expect(app.locator('#fromUnit')).toHaveValue('mi');
+  await expect(app.locator('#toUnit')).toHaveValue('km');
+  await expect(from).toHaveValue('1.24274');
+
+  await app.locator('#results .name').getByText('Meter', { exact: true }).click();
+  await expect(app.locator('#toUnit')).toHaveValue('m');
+  await expect(app.locator('#results button.is-to')).toContainText('Meter');
+
+  await app.locator('#categories button', { hasText: 'Temperature' }).click();
+  await from.fill('100');
+  await expect(to).toHaveValue('212');
+});
+
+test('remembers category and precision, including settings saved by the previous version', async ({ app }) => {
+  // The format written before the split into several files.
+  await app.evaluate(() => localStorage.setItem('unit-converter', '{"cat":"temperature","prec":"4"}'));
+  await app.reload();
+  await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
+  await expect(app.locator('#precision')).toHaveValue('4');
+  await expect(app.locator('#formula')).toHaveText('1 °C = 33.8 °F');
+
+  await app.locator('#categories button', { hasText: 'Mass' }).click();
+  await app.locator('#precision').selectOption('8');
+  expect(await app.evaluate(() => localStorage.getItem('unit-converter'))).toBe('{"cat":"mass","prec":"8"}');
+  await app.reload();
+  await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
+  await expect(app.locator('#precision')).toHaveValue('8');
+});
+
+test('fits a 390 px phone screen in dark mode without sideways scrolling', async ({ app }) => {
+  await app.setViewportSize({ width: 390, height: 844 });
+  await app.emulateMedia({ colorScheme: 'dark' });
+  await animationsDone(app);
+  const width = await app.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+  const bg = await app.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(14, 21, 20)');
+});
