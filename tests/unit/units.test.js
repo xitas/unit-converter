@@ -195,3 +195,12 @@ test('Celsius and Fahrenheit convert to and from kelvin at known points', () => 
   assert.equal(fa.from(373.15), 212);
   assert.equal(fa.from(310.15), 98.6);
 });
+
+test('temperature units know absolute zero in their own scale', () => {
+  const t = byId('temperature').units;
+  assert.deepEqual(t.map((u) => [u.id, u.zero]), [['c', -273.15], ['f', -459.67], ['k', 0]]);
+  for (const c of Units.categories) {
+    if (c.id === 'temperature') continue;
+    for (const u of c.units) assert.equal(u.zero, undefined, u.id);
+  }
+});

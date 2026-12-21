@@ -13,14 +13,6 @@ const quick = expect.configure({ timeout: 1000 });
 
 /* ---------- Temperature and the formula line ---------- */
 
-bug('temperatures below absolute zero are not accepted', async ({ app }) => {
-  await app.locator('#categories button', { hasText: 'Temperature' }).click();
-  await app.locator('#toUnit').selectOption('k');
-  await app.locator('#fromValue').fill('-300');
-  // -300 °C would be -26.85 K, which cannot exist.
-  await quick(app.locator('#toValue')).not.toHaveValue(/^-/);
-});
-
 bug('the formula line does not claim a ratio for temperature scales', async ({ app }) => {
   await app.locator('#categories button', { hasText: 'Temperature' }).click();
   // 2 °C is not 2 × 33.8 °F, so "1 °C = 33.8 °F" misleads.

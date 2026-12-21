@@ -105,3 +105,16 @@ test('temperature at known points, exactly', () => {
   assert.equal(conv(37, 'temperature', 'c', 'f'), 98.6);
   assert.equal(conv(98.6, 'temperature', 'f', 'c'), 37);
 });
+
+test('belowAbsoluteZero compares in the unit\'s own scale', () => {
+  const c = unit('temperature', 'c');
+  const f = unit('temperature', 'f');
+  const k = unit('temperature', 'k');
+  assert.equal(Convert.belowAbsoluteZero(-273.15, c), false);
+  assert.equal(Convert.belowAbsoluteZero(-273.16, c), true);
+  assert.equal(Convert.belowAbsoluteZero(-459.67, f), false);
+  assert.equal(Convert.belowAbsoluteZero(-459.68, f), true);
+  assert.equal(Convert.belowAbsoluteZero(0, k), false);
+  assert.equal(Convert.belowAbsoluteZero(-1e-300, k), true);
+  assert.equal(Convert.belowAbsoluteZero(-1e30, unit('length', 'm')), false);
+});

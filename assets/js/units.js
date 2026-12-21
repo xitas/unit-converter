@@ -39,9 +39,12 @@ var Units = (function () {
     {
       id: 'temperature', label: 'Temperature', from: 'c', to: 'f', // base: kelvin
       units: [
-        { id: 'c', name: 'Celsius', sym: '°C', to: (v) => v + 273.15, from: (k) => k - 273.15 },
-        { id: 'f', name: 'Fahrenheit', sym: '°F', to: (v) => (v - 32) * 5 / 9 + 273.15, from: (k) => (k - 273.15) * 9 / 5 + 32 },
-        lin('k', 'Kelvin', 'K', 1)
+        // `zero` is absolute zero in the unit's own scale. SI Brochure (2019),
+        // 2.3.1: t/°C = T/K − 273.15. NIST SP 811, B.9: t/°F = 1.8 t/°C + 32,
+        // so 0 K = −273.15 °C = −459.67 °F, exactly.
+        { id: 'c', name: 'Celsius', sym: '°C', zero: -273.15, to: (v) => v + 273.15, from: (k) => k - 273.15 },
+        { id: 'f', name: 'Fahrenheit', sym: '°F', zero: -459.67, to: (v) => (v - 32) * 5 / 9 + 273.15, from: (k) => (k - 273.15) * 9 / 5 + 32 },
+        Object.assign(lin('k', 'Kelvin', 'K', 1), { zero: 0 })
       ]
     },
     {

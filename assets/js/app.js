@@ -53,11 +53,23 @@ var App = (function () {
     source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null };
   }
 
+  /* Why the source can't be converted, or null. Checked on every update,
+     since changing a unit can make a typed value impossible. */
+  function problem() {
+    if (source.error) return source.error.error;
+    const u = units()[source.side];
+    if (source.value !== null && Convert.belowAbsoluteZero(source.value, u)) {
+      const zero = (u.zero < 0 ? '\u2212' : '') + fmt(Math.abs(u.zero), 10, decimal());
+      return 'Below absolute zero (' + zero + ' ' + u.sym + ')';
+    }
+    return null;
+  }
+
   /* The exact values of both boxes, or null. */
   function values() {
     const u = units();
     const v = source.value;
-    if (v === null) return { from: null, to: null };
+    if (v === null || problem() !== null) return { from: null, to: null };
     const s = u[source.side];
     const o = u[other(source.side)];
     return source.side === 'from' ? { from: v, to: exact(v, s, o) } : { from: exact(v, s, o), to: v };
@@ -112,7 +124,7 @@ var App = (function () {
       else if (unit === u.from) btn.className = 'is-from';
       btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
-      btn.querySelector('.num').textContent = source.value === null ? '—' : show(exact(source.value, s, unit));
+      btn.querySelector('.num').textContent = vals.from === null ? '—' : show(exact(source.value, s, unit));
       btn.querySelector('.sym').textContent = unit.sym;
       btn.addEventListener('click', () => useToUnit(unit));
       li.appendChild(btn);
@@ -129,9 +141,10 @@ var App = (function () {
     put(box(side), source.text !== null ? source.text : show(source.value));
     put(box(o), vals[o] === null ? '' : show(vals[o]));
 
-    box(side).setAttribute('aria-invalid', String(source.error !== null));
+    const why = problem();
+    box(side).setAttribute('aria-invalid', String(why !== null));
     box(o).setAttribute('aria-invalid', 'false');
-    errorEl[side].textContent = source.error ? source.error.error : '';
+    errorEl[side].textContent = why || '';
     errorEl[o].textContent = '';
 
     formulaEl.textContent = '1 ' + u.from.sym + ' = ' + show(convert(1, u.from, u.to)) + ' ' + u.to.sym;
