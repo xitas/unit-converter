@@ -111,3 +111,78 @@ test('parse reads zero, negative numbers and other whitespace', () => {
   assert.equal(parse('1e-3'), 0.001);
   assert.equal(parse('-4.5e+2'), -450);
 });
+
+/* ---------- read: separators, prefixes and messages ---------- */
+
+const { read } = NumberText;
+
+test('with a period: commas and spaces only as thousands separators', () => {
+  assert.deepEqual(read('1,234.5', '.'), { value: 1234.5 });
+  assert.deepEqual(read('1,234,567', '.'), { value: 1234567 });
+  assert.deepEqual(read('1,234', '.'), { value: 1234 });
+  assert.deepEqual(read('-12,345.678', '.'), { value: -12345.678 });
+  assert.deepEqual(read('1 234.5', '.'), { value: 1234.5 });
+  assert.deepEqual(read('1\u00A0234.5', '.'), { value: 1234.5 });   // no-break space
+  assert.deepEqual(read('1\u2009234.5', '.'), { value: 1234.5 });   // thin space
+  assert.deepEqual(read('1\u202F234\u202F567', '.'), { value: 1234567 }); // narrow no-break space
+  assert.deepEqual(read('1,234e3', '.'), { value: 1234000 });
+});
+
+test('with a comma: the reverse', () => {
+  assert.deepEqual(read('1.234,5', ','), { value: 1234.5 });
+  assert.deepEqual(read('1,5', ','), { value: 1.5 });
+  assert.deepEqual(read('1 234,5', ','), { value: 1234.5 });
+  assert.deepEqual(read('-0,25', ','), { value: -0.25 });
+  assert.deepEqual(read('2,5e-3', ','), { value: 0.0025 });
+  assert.equal(read('1,234.5', ',').value, undefined);
+});
+
+test('the separator defaults to a period', () => {
+  assert.deepEqual(read('1,234.5'), { value: 1234.5 });
+  assert.equal(parse('1,5'), null);
+});
+
+test('a decimal comma with the period setting is rejected, with the likely meaning', () => {
+  assert.deepEqual(read('1,5', '.'), {
+    error: 'Commas only separate thousands, in groups of three (1,234.5). Did you mean 1.5?',
+    suggestion: '1.5'
+  });
+  assert.equal(read('12,75', '.').suggestion, '12.75');
+  assert.equal(read('1.234,5', '.').suggestion, '1234.5');
+  assert.deepEqual(read('1.5', ','), {
+    error: 'Periods only separate thousands, in groups of three (1.234,5). Did you mean 1,5?',
+    suggestion: '1,5'
+  });
+});
+
+test('separators in the wrong places are rejected', () => {
+  assert.deepEqual(read('1,2,3', '.'), { error: 'Commas only separate thousands, in groups of three (1,234.5).', suggestion: undefined });
+  assert.deepEqual(read('1 2.3 4', '.'), { error: 'Spaces only separate thousands, in groups of three (1 234.5).', suggestion: undefined });
+  assert.equal(read('1,234 567', '.').value, undefined);   // two kinds of separator
+  assert.equal(read('12,34.5', '.').value, undefined);
+  assert.equal(read('1,234.567,8', '.').value, undefined); // none after the decimal point
+  assert.equal(read('1  234', '.').value, undefined);
+  assert.equal(read('1.2.3', '.').value, undefined);
+  assert.equal(parse('1,2,3'), null);
+  assert.equal(parse('1 2.3 4'), null);
+});
+
+test('0x, 0b and 0o prefixes are rejected; exponents are kept', () => {
+  for (const t of ['0x10', '0b10', '0o10', '0X1F', '-0x10', '+0b1']) {
+    assert.deepEqual(read(t, '.'), { error: 'Only decimal numbers are allowed, not 0x, 0b or 0o.' }, t);
+  }
+  assert.deepEqual(read('1e3', '.'), { value: 1000 });
+  assert.deepEqual(read('0.5e1', '.'), { value: 5 });
+  assert.deepEqual(read('0', '.'), { value: 0 });
+});
+
+test('empty, too large and other text', () => {
+  assert.deepEqual(read('', '.'), { empty: true });
+  assert.deepEqual(read(' \t ', '.'), { empty: true });
+  assert.deepEqual(read('1e400', '.'), { error: 'This number is too large.' });
+  assert.deepEqual(read('abc', '.'), { error: 'Enter a number, such as 1,234.5 or 1e3.', suggestion: undefined });
+  assert.deepEqual(read('abc', ','), { error: 'Enter a number, such as 1.234,5 or 1e3.', suggestion: undefined });
+  for (const t of ['-', '.', 'e3', '1e', '1e3e4', '12abc', 'Infinity', 'NaN', '1_000']) {
+    assert.equal(read(t, '.').value, undefined, t);
+  }
+});

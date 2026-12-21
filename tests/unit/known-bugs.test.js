@@ -27,33 +27,7 @@ test('every known bug in this file still fails', () => {
 
 const unit = (catId, unitId) => Units.categories.find((c) => c.id === catId).units.find((u) => u.id === unitId);
 const conv = (v, cat, a, b) => Convert.convert(v, unit(cat, a), unit(cat, b));
-const { parse, format } = NumberText;
-
-/* ---------- Reading numbers ---------- */
-
-bug('a decimal comma is not read as a thousands separator: "1,5" is not 15', () => {
-  assert.notEqual(parse('1,5'), 15);
-});
-
-bug('commas in the wrong places are not dropped: "1,2,3" is not 123', () => {
-  assert.notEqual(parse('1,2,3'), 123);
-});
-
-bug('"0x10" is not read as hexadecimal', () => {
-  assert.equal(parse('0x10'), null);
-});
-
-bug('"0b10" is not read as binary', () => {
-  assert.equal(parse('0b10'), null);
-});
-
-bug('"0o10" is not read as octal', () => {
-  assert.equal(parse('0o10'), null);
-});
-
-bug('spaces inside a number are not dropped anywhere: "1 2.3 4" is not 12.34', () => {
-  assert.notEqual(parse('1 2.3 4'), 12.34);
-});
+const { format } = NumberText;
 
 /* ---------- Writing numbers ---------- */
 
