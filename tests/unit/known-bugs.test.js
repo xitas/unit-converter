@@ -111,3 +111,8 @@ bug('the kilobyte symbol is kB, with the SI prefix k', () => {
   assert.equal(unit('data', 'kb').sym, 'kB');
 });
 
+/* ---------- Storage ---------- */
+
+bug('the storage key starts with "unit-converter."', () => {
+  assert.ok(Settings.KEY.startsWith('unit-converter.'), Settings.KEY);
+});
