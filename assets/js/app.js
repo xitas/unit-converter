@@ -32,13 +32,8 @@
   const unitById = (id) => cat.units.find((u) => u.id === id);
 
   /* ---------- Saved settings (optional) ---------- */
-  const KEY = 'unit-converter';
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
-  }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ cat: cat.id, prec: precSel.value })); } catch (e) { /* ignore */ }
-  }
+  const load = () => Settings.load();
+  const save = () => Settings.save({ cat: cat.id, prec: precSel.value });
 
   /* ---------- Rendering ---------- */
   function renderCategories() {
