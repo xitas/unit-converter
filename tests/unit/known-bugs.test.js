@@ -54,3 +54,19 @@ bug('"0o10" is not read as octal', () => {
 bug('spaces inside a number are not dropped anywhere: "1 2.3 4" is not 12.34', () => {
   assert.notEqual(parse('1 2.3 4'), 12.34);
 });
+
+/* ---------- Writing numbers ---------- */
+
+// The code switches to exponent notation below 1e-9, but String() already
+// does so below 1e-6, so 0.00000123 and 1.23e-7 look different although
+// both are above the coded boundary.
+bug('small numbers use one notation down to the 1e-9 boundary: 1.23e-7 is 0.000000123', () => {
+  assert.equal(format(1.23e-6, 6), '0.00000123');
+  assert.equal(format(1.23e-7, 6), '0.000000123');
+  assert.equal(format(1.23e-8, 6), '0.0000000123');
+});
+
+bug('a value that rounds up to 1e15 uses exponent notation like 1e15 does', () => {
+  assert.equal(format(1e15, 6), '1e+15');
+  assert.equal(format(999999999999999.9, 6), '1e+15');
+});
