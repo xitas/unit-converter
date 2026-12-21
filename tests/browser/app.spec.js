@@ -71,3 +71,15 @@ test('fits a 390 px phone screen in dark mode without sideways scrolling', async
   const bg = await app.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(14, 21, 20)');
 });
+
+test('changing units after typing in To keeps the typed value and recalculates From from it', async ({ app }) => {
+  await app.locator('#precision').selectOption('4');
+  await app.locator('#toValue').fill('1');
+  await expect(app.locator('#fromValue')).toHaveValue('1.609');
+  await app.locator('#fromUnit').selectOption('m');
+  await expect(app.locator('#toValue')).toHaveValue('1');
+  await expect(app.locator('#fromValue')).toHaveValue('1609');
+  await app.locator('#toUnit').selectOption('ft');
+  await expect(app.locator('#toValue')).toHaveValue('1');
+  await expect(app.locator('#fromValue')).toHaveValue('0.3048');
+});

@@ -22,8 +22,9 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: 'list',
-  use: { trace: 'retain-on-failure' },
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  // Kept only for failing tests; CI uploads them from test-results/.
+  use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer: {
     command: 'node tools/server.js ' + PORT,
     url: SERVER_URL,
