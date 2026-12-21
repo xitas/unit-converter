@@ -1,0 +1,87 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        timeout-minutes: 1
+      - name: Set up Node ${{ matrix.node }}
+        uses: actions/setup-node@v7
+        timeout-minutes: 2
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install dev dependencies
+        run: npm ci
+        timeout-minutes: 2
+      - name: Unit tests
+        run: npm test
+        timeout-minutes: 1
+
+  slow:
+    name: Slow tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        timeout-minutes: 1
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        timeout-minutes: 2
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dev dependencies
+        run: npm ci
+        timeout-minutes: 2
+      - name: Slow tests
+        run: npm run test:slow
+        timeout-minutes: 3
+
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Must match the installed @playwright/test version (checked by npm test).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        timeout-minutes: 1
+      - name: Install dev dependencies
+        run: npm ci
+        timeout-minutes: 2
+      - name: Browser tests (file:// and server)
+        run: npx playwright test --project=${{ matrix.browser }}-file --project=${{ matrix.browser }}-server
+        timeout-minutes: 3
+      - name: Upload traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        timeout-minutes: 2
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
