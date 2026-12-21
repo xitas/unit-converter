@@ -1,11 +1,11 @@
-(function () {
+/* The page UI: reads and writes the DOM, nothing else.
+   Uses Units, Convert, NumberText and Settings, which load before it.
+   Exposes one global, App. */
+var App = (function () {
   'use strict';
 
   const CATEGORIES = Units.categories;
-
-  /* ---------- Conversion ---------- */
   const convert = Convert.convert;
-
   const fmt = NumberText.format;
   const parse = NumberText.parse;
 
@@ -156,4 +156,6 @@
   renderCategories();
   fillSelects();
   update();
+
+  return { update };
 })();
