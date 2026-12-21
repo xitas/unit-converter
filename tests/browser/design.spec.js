@@ -62,3 +62,41 @@ for (const scheme of ['light', 'dark']) {
     }
   });
 }
+
+// Swap icon: left and right when the boxes sit side by side, up and down
+// when they are stacked.
+/* Measures the icon on screen: are its strokes mostly horizontal, and are
+   the From and To boxes side by side? */
+function swapIconLayout(page) {
+  return page.evaluate(() => {
+    let dx = 0;
+    let dy = 0;
+    for (const path of document.querySelectorAll('#swap svg path')) {
+      const m = path.getScreenCTM();
+      const length = path.getTotalLength();
+      let prev = null;
+      for (let i = 0; i <= 200; i++) {
+        const p = path.getPointAtLength((length * i) / 200);
+        const s = new DOMPoint(p.x, p.y).matrixTransform(m);
+        // Skip the jumps between sub-paths.
+        if (prev && Math.hypot(s.x - prev.x, s.y - prev.y) < 3) {
+          dx += Math.abs(s.x - prev.x);
+          dy += Math.abs(s.y - prev.y);
+        }
+        prev = s;
+      }
+    }
+    const from = document.getElementById('fromValue').getBoundingClientRect();
+    const to = document.getElementById('toValue').getBoundingClientRect();
+    return { arrowsHorizontal: dx > dy, boxesSideBySide: Math.abs(from.top - to.top) < 1 };
+  });
+}
+
+for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['a 390 px phone', { width: 390, height: 844 }]]) {
+  test('the swap arrows point from one box to the other on ' + name, async ({ app }) => {
+    await app.setViewportSize(viewport);
+    await animationsDone(app);
+    const layout = await swapIconLayout(app);
+    expect(layout.arrowsHorizontal, JSON.stringify(layout)).toBe(layout.boxesSideBySide);
+  });
+}
