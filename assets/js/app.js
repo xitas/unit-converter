@@ -245,11 +245,12 @@ var App = (function () {
   themeEl.addEventListener('focusout', () => themeEl.classList.remove('tips-off'));
 
   /* ---------- Start ---------- */
+  // Settings.load checks every value, so they can be used as they are.
   const saved = load();
-  if (saved.prec && precSel.querySelector('option[value="' + saved.prec + '"]')) precSel.value = saved.prec;
-  if (['auto', 'period', 'comma'].includes(saved.decimal)) decimalSel.value = saved.decimal;
+  precSel.value = saved.prec;
+  decimalSel.value = saved.decimal;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
-  cat = CATEGORIES.find((c) => c.id === saved.cat) || CATEGORIES[0];
+  cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();
   fillSelects();
   typed('from', fromVal.value);

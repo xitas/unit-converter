@@ -46,20 +46,30 @@ test('converts both ways, swaps, and uses a unit clicked in the list', async ({ 
   await expect(to).toHaveValue('212');
 });
 
-test('remembers category and precision, including settings saved by the previous version', async ({ app }) => {
-  // The format written before the split into several files.
+test('remembers settings, moving those saved by earlier versions to the new key', async ({ app }) => {
+  // The key and format written before Step 2.
   await app.evaluate(() => localStorage.setItem('unit-converter', '{"cat":"temperature","prec":"4"}'));
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
   await expect(app.locator('#precision')).toHaveValue('4');
-  await expect(app.locator('#formula')).toHaveText('°F = °C × 9/5 + 32');
+  const stored = () => app.evaluate(() => [localStorage.getItem('unit-converter'), localStorage.getItem('unit-converter.settings')]);
+  expect(await stored()).toEqual([null, '{"cat":"temperature","prec":"4","decimal":"auto"}']);
 
   await app.locator('#categories button', { hasText: 'Mass' }).click();
   await app.locator('#precision').selectOption('8');
-  expect(await app.evaluate(() => localStorage.getItem('unit-converter'))).toBe('{"cat":"mass","prec":"8","decimal":"auto"}');
+  await app.locator('#decimal').selectOption('comma');
+  expect(await stored()).toEqual([null, '{"cat":"mass","prec":"8","decimal":"comma"}']);
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
   await expect(app.locator('#precision')).toHaveValue('8');
+  await expect(app.locator('#decimal')).toHaveValue('comma');
+
+  // Invalid values fall back to the defaults.
+  await app.evaluate(() => localStorage.setItem('unit-converter.settings', '{"cat":"nope","prec":"3","decimal":"x"}'));
+  await app.reload();
+  await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Length');
+  await expect(app.locator('#precision')).toHaveValue('6');
+  await expect(app.locator('#decimal')).toHaveValue('auto');
 });
 
 test('fits a 390 px phone screen in dark mode without sideways scrolling', async ({ app }) => {

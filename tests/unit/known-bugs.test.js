@@ -8,7 +8,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Units = require('../../assets/js/units.js');
 const Convert = require('../../assets/js/convert.js');
-const Settings = require('../../assets/js/settings.js');
 
 const BUGS = [];
 
@@ -65,10 +64,4 @@ bug('psi uses the full value of its definition', () => {
 // SI prefix kilo is a lowercase k (SI Brochure; IEC 80000-13).
 bug('the kilobyte symbol is kB, with the SI prefix k', () => {
   assert.equal(unit('data', 'kb').sym, 'kB');
-});
-
-/* ---------- Storage ---------- */
-
-bug('the storage key starts with "unit-converter."', () => {
-  assert.ok(Settings.KEY.startsWith('unit-converter.'), Settings.KEY);
 });
