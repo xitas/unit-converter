@@ -70,3 +70,29 @@ bug('a value that rounds up to 1e15 uses exponent notation like 1e15 does', () =
   assert.equal(format(1e15, 6), '1e+15');
   assert.equal(format(999999999999999.9, 6), '1e+15');
 });
+
+/* ---------- Floating-point errors in conversions (before rounding) ---------- */
+
+bug('1 ft is exactly 12 in', () => {
+  assert.equal(conv(1, 'length', 'ft', 'in'), 12);
+});
+
+bug('100 mg is exactly 0.1 g', () => {
+  assert.equal(conv(100, 'mass', 'mg', 'g'), 0.1);
+});
+
+bug('1 in² is exactly 6.4516 cm²', () => {
+  assert.equal(conv(1, 'area', 'in2', 'cm2'), 6.4516);
+});
+
+bug('100 K is exactly -173.15 °C', () => {
+  assert.equal(conv(100, 'temperature', 'k', 'c'), -173.15);
+});
+
+bug('0 K is exactly -459.67 °F', () => {
+  assert.equal(conv(0, 'temperature', 'k', 'f'), -459.67);
+});
+
+bug('0 °F is -160/9 °C, to the nearest double', () => {
+  assert.equal(conv(0, 'temperature', 'f', 'c'), -160 / 9);
+});
