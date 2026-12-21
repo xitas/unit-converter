@@ -8,18 +8,22 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 
 - **10 measurement types:** length, mass, temperature, volume, area, speed, time, data, energy and pressure
 - **Two-way conversion:** type in either box and the other updates
+- **Full precision:** rounding is only for display, so Swap and the unit list never lose digits
 - **Swap** the two units with one click
 - **Every unit at once:** see the value in all units of the category and click one to use it
 - **Precision control:** 4, 6, 8 or 10 significant digits
 - **Copy** the result with its unit
-- **Light and dark** themes that follow your system setting
-- Remembers your last category and precision
+- **Decimal separator:** Auto (from your browser's language), period or comma
+- **Clear messages** for input that isn't a number, with the likely meaning ("Did you mean 1.5?")
+- **System, Light and Dark** themes in black, white and soft grays
+- Remembers your last category, precision, decimal separator and theme
+- **Private:** no outside requests at all, enforced by a Content-Security-Policy
 
 ## Project structure
 
 ```
 .
-├── index.html               # Page markup; loads the scripts below in order
+├── index.html               # Page markup, the theme script (global: Theme), then the scripts below in order
 ├── assets/
 │   ├── css/style.css        # Styles
 │   └── js/
@@ -88,11 +92,7 @@ The local server serves the site under `/unit-converter/` and rejects paths with
 Bugs that are known but not fixed yet have tests that state the correct behavior:
 
 - In `tests/unit/known-bugs.test.js` they are reported as **todo**, so `npm test` still passes. A guard test fails if one of them starts passing.
-- In `tests/browser/known-bugs.spec.js` they are **expected to fail**. Playwright reports an error if one passes. To see why each one fails, run:
-  ```bash
-  SHOW_KNOWN_BUGS=1 npx playwright test tests/browser/known-bugs.spec.js
-  ```
-  In PowerShell, set the variable first: `$env:SHOW_KNOWN_BUGS = 1`.
+- Bugs that need a page go in `tests/browser/known-bugs.spec.js` as `test.fail(...)` tests, which are **expected to fail**: Playwright reports an error if one passes. There are none at the moment.
 
 When a bug is fixed, move its test into the regular tests.
 
@@ -141,7 +141,10 @@ Add a new category by adding an object with `id`, `label`, the default `from` an
 - Volume units are US customary (US gallon, cup, pint and so on).
 - A year is 365.25 days.
 - KB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
-- Results are rounded to the chosen number of significant digits.
+- Results are rounded to the chosen number of significant digits. Numbers from 0.000001 up to 1e15 are written in full; smaller and larger ones in exponent notation (1.5e-7, 2e+20).
+- Typing: the decimal separator is a period or a comma (your choice). The other one, or a space, may separate thousands in groups of three: 1,234.5 or 1 234.5 with a period, 1.234,5 with a comma. Exponents such as 1e3 work; 0x, 0b and 0o numbers don't.
+- Temperatures below absolute zero are rejected.
+- Only settings are stored in your browser: `unit-converter.settings` (category, precision, decimal separator) and `unit-converter.theme`. Nothing you type is stored or sent.
 
 ## Contributing
 
