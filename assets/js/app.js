@@ -149,7 +149,7 @@ var App = (function () {
 
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;
-    copyBtn.disabled = toVal.value === '';
+    copyBtn.disabled = vals.to === null;
     renderResults(u, vals);
   }
 
@@ -208,17 +208,22 @@ var App = (function () {
     update();
   });
 
+  // One timer for the label, restarted by each click, so every click gets
+  // the full message.
+  let copyTimer = null;
+  function copyLabel(text, ms) {
+    clearTimeout(copyTimer);
+    copyBtn.textContent = text;
+    copyTimer = setTimeout(() => { copyBtn.textContent = 'Copy result'; }, ms);
+  }
+
   copyBtn.addEventListener('click', () => {
     const text = toVal.value + ' ' + unitById(toSel.value).sym;
-    const done = () => {
-      copyBtn.textContent = 'Copied';
-      setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
-    };
+    const done = () => copyLabel('Copied', 1500);
     const fallback = () => {
       toVal.focus();
       toVal.select();
-      copyBtn.textContent = 'Press Ctrl/Cmd + C';
-      setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 2500);
+      copyLabel('Press Ctrl/Cmd + C', 2500);
     };
     try {
       navigator.clipboard.writeText(text).then(done, fallback);
