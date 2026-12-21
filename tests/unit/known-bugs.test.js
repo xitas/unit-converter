@@ -96,3 +96,18 @@ bug('0 K is exactly -459.67 °F', () => {
 bug('0 °F is -160/9 °C, to the nearest double', () => {
   assert.equal(conv(0, 'temperature', 'f', 'c'), -160 / 9);
 });
+
+/* ---------- Unit data ---------- */
+
+// 1 psi = 1 lbf/in² = 0.45359237 kg × 9.80665 m/s² / (0.0254 m)², exactly
+// 6894.757293168361... Pa (NIST SP 811 Appendix B). The stored factor
+// stops at 6894.757293168.
+bug('psi uses the full value of its definition', () => {
+  assert.equal(unit('pressure', 'psi').f, 6894.757293168361);
+});
+
+// SI prefix kilo is a lowercase k (SI Brochure; IEC 80000-13).
+bug('the kilobyte symbol is kB, with the SI prefix k', () => {
+  assert.equal(unit('data', 'kb').sym, 'kB');
+});
+
