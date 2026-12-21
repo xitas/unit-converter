@@ -128,3 +128,43 @@ bug('the page loads nothing from other sites', async ({ app, external }) => {
   await app.evaluate(() => document.fonts.ready);
   expect(external).toEqual([]);
 });
+
+/* ---------- Accessibility ---------- */
+
+/* Contrast of each control's border against what surrounds it. */
+function borderContrasts(page) {
+  return page.evaluate(() => {
+    const rgb = (c) => c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = (c) => {
+      const [r, g, b] = rgb(c).map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const border = (sel) => getComputedStyle(document.querySelector(sel)).borderTopColor;
+    const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
+    return {
+      valueBox: ratio(border('#fromValue'), bg('.converter')),
+      unitSelect: ratio(border('#fromUnit'), bg('.converter')),
+      categoryButton: ratio(border('#categories button[aria-pressed="false"]'), bg('body'))
+    };
+  });
+}
+
+// WCAG 2.2 SC 1.4.11 Non-text Contrast: 3:1 for the edges of controls.
+for (const scheme of ['light', 'dark']) {
+  bug('control borders have 3:1 contrast in ' + scheme + ' mode', async ({ app }) => {
+    await app.emulateMedia({ colorScheme: scheme });
+    await animationsDone(app);
+    const c = await borderContrasts(app);
+    expect(Math.min(c.valueBox, c.unitSelect, c.categoryButton), JSON.stringify(c)).toBeGreaterThanOrEqual(3);
+  });
+}
+
+// WCAG 2.2 SC 1.4.1 Use of Color, and 3.3.1 Error Identification.
+bug('invalid input is explained in text, not only by a red border', async ({ app }) => {
+  await app.locator('#fromValue').fill('abc');
+  await quick(app.locator('#fromValue')).toHaveAccessibleDescription(/\S/);
+});
