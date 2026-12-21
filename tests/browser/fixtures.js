@@ -1,15 +1,25 @@
 'use strict';
 // Shared setup for browser tests: requests to other sites (web fonts) are
-// blocked, and any page error or failed local request fails the test.
+// recorded and blocked, and any page error or failed local request fails
+// the test.
 const base = require('@playwright/test');
 
 const test = base.test.extend({
+  /* URLs the page tried to load from other sites. */
+  external: [async ({ context }, use) => {
+    const urls = [];
+    await context.route(/^https?:\/\//, (route) => {
+      const url = route.request().url();
+      const host = new URL(url).hostname;
+      if (host === '127.0.0.1' || host === 'localhost') return route.continue();
+      urls.push(url);
+      return route.abort();
+    });
+    await use(urls);
+  }, { auto: true }],
+
   problems: [async ({ context }, use) => {
     const problems = [];
-    await context.route(/^https?:\/\//, (route) => {
-      const host = new URL(route.request().url()).hostname;
-      return host === '127.0.0.1' || host === 'localhost' ? route.continue() : route.abort();
-    });
     context.on('weberror', (e) => problems.push('page error: ' + e.error().message));
     context.on('response', (r) => { if (r.status() >= 400) problems.push(r.status() + ' ' + r.url()); });
     await use(problems);

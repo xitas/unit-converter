@@ -119,3 +119,12 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['a 3
     expect(layout.arrowsHorizontal, JSON.stringify(layout)).toBe(layout.boxesSideBySide);
   });
 }
+
+/* ---------- Outside requests ---------- */
+
+// Google Fonts is allowed until the design step removes it (CLAUDE.md),
+// but the README promises that nothing leaves the browser.
+bug('the page loads nothing from other sites', async ({ app, external }) => {
+  await app.evaluate(() => document.fonts.ready);
+  expect(external).toEqual([]);
+});
