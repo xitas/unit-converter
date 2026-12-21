@@ -9,7 +9,7 @@
    used below is one of these variables; tests check that no literal color
    appears after the two blocks, and the contrast of text and borders. */
 
-/* Light */
+/* Light (the default, and data-theme="light") */
 :root {
   --bg: #f2f2f2;          /* page */
   --surface: #ffffff;     /* panels, buttons */
@@ -24,21 +24,20 @@
   color-scheme: light;
 }
 
-/* Dark */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1c;
-    --surface: #272727;
-    --surface-2: #323232;
-    --fg: #e8e8e8;
-    --muted: #a8a8a8;
-    --line: #7a7a7a;
-    --accent: #e0e0e0;
-    --accent-hover: #f0f0f0;
-    --accent-fg: #1c1c1c;
-    --accent-soft: #3a3a3a;
-    color-scheme: dark;
-  }
+/* Dark (data-theme="dark", set by the inline script in index.html from
+   the Theme choice or the system setting) */
+:root[data-theme="dark"] {
+  --bg: #1c1c1c;
+  --surface: #272727;
+  --surface-2: #323232;
+  --fg: #e8e8e8;
+  --muted: #a8a8a8;
+  --line: #7a7a7a;
+  --accent: #e0e0e0;
+  --accent-hover: #f0f0f0;
+  --accent-fg: #1c1c1c;
+  --accent-soft: #3a3a3a;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -61,6 +60,7 @@ body {
   gap: 16px;
 }
 
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
 .top h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
 .top p { margin: 2px 0 0; color: var(--muted); max-width: 65ch; }
 
@@ -81,14 +81,55 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   outline-offset: 2px;
 }
 
-/* Category chips */
-.cats { display: flex; flex-wrap: wrap; gap: 8px; }
-.cats button { height: 32px; padding: 0 14px; }
-.cats button[aria-pressed="true"] {
+/* Theme switch: icon buttons with a tooltip on hover and keyboard focus */
+.theme { display: flex; gap: 4px; flex: none; }
+.icon-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  padding: 4px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-radius: 4px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.icon-btn:hover .tip, .icon-btn:focus-visible .tip { visibility: visible; }
+.theme.tips-off .tip { visibility: hidden; }
+
+/* The chosen item: filled, plus a bar under the label, so it never relies
+   on color alone. */
+.cats button[aria-pressed="true"], .theme button[aria-pressed="true"] {
+  position: relative;
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
 }
+.cats button[aria-pressed="true"]::after, .theme button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 4px;
+  border-bottom: 2px solid currentColor;
+}
+
+/* Category chips */
+.cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.cats button { height: 32px; padding: 0 14px; }
 
 /* Converter card */
 .converter {

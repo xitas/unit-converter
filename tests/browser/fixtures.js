@@ -39,4 +39,11 @@ function animationsDone(page) {
   return page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
 }
 
-module.exports = { test, expect: base.expect, animationsDone };
+/* Emulate the system color scheme and wait until the page has followed it
+   (the media change event arrives asynchronously). */
+async function colorScheme(page, scheme) {
+  await page.emulateMedia({ colorScheme: scheme });
+  await base.expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+}
+
+module.exports = { test, expect: base.expect, animationsDone, colorScheme };

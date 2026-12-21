@@ -1,7 +1,7 @@
 'use strict';
 // Few, broad tests of what needs a real page. Conversion details are
 // covered by the unit tests.
-const { test, expect, animationsDone } = require('./fixtures.js');
+const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
 
 test('loads every script in order and shows the default conversion', async ({ app }) => {
   const globals = await app.evaluate(() => [typeof Units, typeof Convert, typeof NumberText, typeof Settings, typeof App]);
@@ -64,7 +64,7 @@ test('remembers category and precision, including settings saved by the previous
 
 test('fits a 390 px phone screen in dark mode without sideways scrolling', async ({ app }) => {
   await app.setViewportSize({ width: 390, height: 844 });
-  await app.emulateMedia({ colorScheme: 'dark' });
+  await colorScheme(app, 'dark');
   await animationsDone(app);
   const width = await app.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);

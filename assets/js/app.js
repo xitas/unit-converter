@@ -1,5 +1,5 @@
 /* The page UI: reads and writes the DOM, nothing else.
-   Uses Units, Convert, NumberText and Settings, which load before it.
+   Uses Theme, Units, Convert, NumberText and Settings, which load before it.
    Exposes one global, App. */
 var App = (function () {
   'use strict';
@@ -148,6 +148,20 @@ var App = (function () {
       navigator.clipboard.writeText(text).then(done, fallback);
     } catch (e) { fallback(); }
   });
+
+  /* ---------- Theme switch (Theme comes from the inline script) ---------- */
+  const themeEl = $('theme');
+  const themeButtons = Array.from(themeEl.querySelectorAll('button[data-choice]'));
+  function renderTheme(choice) {
+    themeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === choice)));
+  }
+  themeButtons.forEach((b) => b.addEventListener('click', () => Theme.set(b.dataset.choice)));
+  Theme.onChange(renderTheme);
+  renderTheme(Theme.get());
+  // Escape hides the tooltips until the pointer or focus leaves.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') themeEl.classList.add('tips-off'); });
+  themeEl.addEventListener('pointerleave', () => themeEl.classList.remove('tips-off'));
+  themeEl.addEventListener('focusout', () => themeEl.classList.remove('tips-off'));
 
   /* ---------- Start ---------- */
   const saved = load();

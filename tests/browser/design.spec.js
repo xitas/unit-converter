@@ -1,7 +1,7 @@
 'use strict';
 // Contrast in both themes: text meets WCAG AA (4.5:1), and control
 // borders meet 3:1 against what surrounds them (WCAG 1.4.11).
-const { test, expect, animationsDone } = require('./fixtures.js');
+const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
 
 /* Runs in the page: every visible text and every control border, with its
    contrast ratio against the background behind it. */
@@ -50,7 +50,7 @@ function measureContrast() {
 
 for (const scheme of ['light', 'dark']) {
   test('text and control borders have enough contrast in ' + scheme + ' mode', async ({ app }) => {
-    await app.emulateMedia({ colorScheme: scheme });
+    await colorScheme(app, scheme);
     for (const state of ['default', 'invalid input']) {
       if (state === 'invalid input') await app.locator('#fromValue').fill('abc');
       await animationsDone(app);
