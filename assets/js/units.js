@@ -45,7 +45,18 @@ var Units = (function () {
         { id: 'c', name: 'Celsius', sym: '°C', zero: -273.15, to: (v) => v + 273.15, from: (k) => k - 273.15 },
         { id: 'f', name: 'Fahrenheit', sym: '°F', zero: -459.67, to: (v) => (v - 32) * 5 / 9 + 273.15, from: (k) => (k - 273.15) * 9 / 5 + 32 },
         Object.assign(lin('k', 'Kelvin', 'K', 1), { zero: 0 })
-      ]
+      ],
+      // The scales have different zero points, so "1 °C = 33.8 °F" would
+      // mislead: the formula line shows these instead (from the
+      // definitions above).
+      formulas: {
+        'c>f': '°F = °C × 9/5 + 32',
+        'f>c': '°C = (°F − 32) × 5/9',
+        'c>k': 'K = °C + 273.15',
+        'k>c': '°C = K − 273.15',
+        'f>k': 'K = (°F + 459.67) × 5/9',
+        'k>f': '°F = K × 9/5 − 459.67'
+      }
     },
     {
       id: 'volume', label: 'Volume', from: 'l', to: 'gal', // base: liter

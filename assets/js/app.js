@@ -147,9 +147,20 @@ var App = (function () {
     errorEl[side].textContent = why || '';
     errorEl[o].textContent = '';
 
-    formulaEl.textContent = '1 ' + u.from.sym + ' = ' + show(convert(1, u.from, u.to)) + ' ' + u.to.sym;
+    formulaEl.textContent = formula(u.from, u.to);
+    formulaEl.hidden = why !== null;
     copyBtn.disabled = toVal.value === '';
     renderResults(u, vals);
+  }
+
+  /* "1 km = 0.621371 mi", or the real formula for scales with different
+     zero points, such as "°F = °C × 9/5 + 32". */
+  function formula(a, b) {
+    if (cat.formulas) {
+      const f = a === b ? a.sym + ' = ' + b.sym : cat.formulas[a.id + '>' + b.id];
+      return decimal() === ',' ? f.replace(/(\d)\.(\d)/g, '$1,$2') : f;
+    }
+    return '1 ' + a.sym + ' = ' + show(convert(1, a, b)) + ' ' + b.sym;
   }
 
   /* A unit clicked in the list becomes the To unit; the quantity stays. */

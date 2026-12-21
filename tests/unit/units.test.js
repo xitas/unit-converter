@@ -204,3 +204,22 @@ test('temperature units know absolute zero in their own scale', () => {
     for (const u of c.units) assert.equal(u.zero, undefined, u.id);
   }
 });
+
+test('the temperature formulas give the same results as the conversion', () => {
+  const t = byId('temperature');
+  const convert = require('../../assets/js/convert.js').convert;
+  const ids = t.units.map((u) => u.id);
+  const pairs = ids.flatMap((a) => ids.filter((b) => b !== a).map((b) => a + '>' + b));
+  assert.deepEqual(Object.keys(t.formulas).sort(), pairs.sort());
+  for (const [pair, formula] of Object.entries(t.formulas)) {
+    const [a, b] = pair.split('>').map((id) => t.units.find((u) => u.id === id));
+    const [left, right] = formula.split(' = ');
+    assert.equal(left, b.sym, formula);
+    assert.ok(right.includes(a.sym), formula);
+    const expr = right.replace(a.sym, 'v').replace(/×/g, '*').replace(/−/g, '-');
+    const f = new Function('v', 'return ' + expr);
+    for (const v of [-40, 0, 32, 100, 273.15, 1234.5]) {
+      assert.ok(Math.abs(f(v) - convert(v, a, b)) < 1e-9, formula + ' at ' + v);
+    }
+  }
+});

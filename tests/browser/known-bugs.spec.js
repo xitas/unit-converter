@@ -11,20 +11,6 @@ const bug = process.env.SHOW_KNOWN_BUGS ? test : test.fail;
 // The values are already on the page; no need to wait the full 5 s.
 const quick = expect.configure({ timeout: 1000 });
 
-/* ---------- Temperature and the formula line ---------- */
-
-bug('the formula line does not claim a ratio for temperature scales', async ({ app }) => {
-  await app.locator('#categories button', { hasText: 'Temperature' }).click();
-  // 2 °C is not 2 × 33.8 °F, so "1 °C = 33.8 °F" misleads.
-  await quick(app.locator('#formula')).not.toHaveText('1 °C = 33.8 °F');
-});
-
-bug('the formula line is not shown for invalid input', async ({ app }) => {
-  await app.locator('#fromValue').fill('abc');
-  await quick.poll(() => app.locator('#formula').evaluate((e) => e.offsetParent === null || e.textContent.trim() === ''))
-    .toBe(true);
-});
-
 /* ---------- Copy ---------- */
 
 bug('Copy is disabled while To holds invalid text', async ({ app }) => {

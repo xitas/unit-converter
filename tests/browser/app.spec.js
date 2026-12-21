@@ -52,7 +52,7 @@ test('remembers category and precision, including settings saved by the previous
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
   await expect(app.locator('#precision')).toHaveValue('4');
-  await expect(app.locator('#formula')).toHaveText('1 °C = 33.8 °F');
+  await expect(app.locator('#formula')).toHaveText('°F = °C × 9/5 + 32');
 
   await app.locator('#categories button', { hasText: 'Mass' }).click();
   await app.locator('#precision').selectOption('8');
