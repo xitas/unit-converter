@@ -7,7 +7,7 @@ var App = (function () {
   const CATEGORIES = Units.categories;
   const convert = Convert.convert;
   const fmt = NumberText.format;
-  const parse = NumberText.parse;
+  const read = NumberText.read;
 
   /* ---------- Elements and state ---------- */
   const $ = (id) => document.getElementById(id);
@@ -24,10 +24,37 @@ var App = (function () {
   const copyBtn = $('copy');
 
   let cat = CATEGORIES[0];
-  let edited = 'from'; // which box the user typed in last
+
+  /* The source of truth: the box typed in last, the exact number in it
+     and the text as typed (null when the text is only a display of the
+     number). Everything else is computed from it at full precision;
+     rounding is only for display. */
+  let source = { side: 'from', text: fromVal.value, value: null, error: null };
 
   const digits = () => Number(precSel.value);
   const unitById = (id) => cat.units.find((u) => u.id === id);
+  const units = () => ({ from: unitById(fromSel.value), to: unitById(toSel.value) });
+  const other = (side) => (side === 'from' ? 'to' : 'from');
+  const box = (side) => (side === 'from' ? fromVal : toVal);
+
+  /* Exact conversion; the same unit returns the value untouched. */
+  const exact = (v, a, b) => (a === b ? v : convert(v, a, b));
+
+  /* Sets the source from text typed in a box. */
+  function typed(side, text) {
+    const r = read(text);
+    source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null };
+  }
+
+  /* The exact values of both boxes, or null. */
+  function values() {
+    const u = units();
+    const v = source.value;
+    if (v === null) return { from: null, to: null };
+    const s = u[source.side];
+    const o = u[other(source.side)];
+    return source.side === 'from' ? { from: v, to: exact(v, s, o) } : { from: exact(v, s, o), to: v };
+  }
 
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
@@ -61,53 +88,65 @@ var App = (function () {
     toSel.value = cat.to;
   }
 
-  function renderResults(a, b) {
-    const n = parse(fromVal.value);
-    resultsTitle.textContent = n === null ? 'In every unit' : fmt(n, digits()) + ' ' + a.sym + ' in every unit';
+  /* Writes text into a box only when it changes, so the caret stays put. */
+  function show(input, text) {
+    if (input.value !== text) input.value = text;
+  }
+
+  function renderResults(u, vals) {
+    const s = u[source.side];
+    resultsTitle.textContent = vals.from === null ? 'In every unit' : fmt(vals.from, digits()) + ' ' + u.from.sym + ' in every unit';
     resultsEl.innerHTML = '';
-    cat.units.forEach((u) => {
+    cat.units.forEach((unit) => {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
-      if (u.id === b.id) btn.className = 'is-to';
-      else if (u.id === a.id) btn.className = 'is-from';
+      if (unit === u.to) btn.className = 'is-to';
+      else if (unit === u.from) btn.className = 'is-from';
       btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
-      btn.querySelector('.name').textContent = u.name;
-      btn.querySelector('.num').textContent = n === null ? '—' : fmt(convert(n, a, u), digits());
-      btn.querySelector('.sym').textContent = u.sym;
-      btn.addEventListener('click', () => {
-        toSel.value = u.id;
-        edited = 'from';
-        update();
-      });
+      btn.querySelector('.name').textContent = unit.name;
+      btn.querySelector('.num').textContent = source.value === null ? '—' : fmt(exact(source.value, s, unit), digits());
+      btn.querySelector('.sym').textContent = unit.sym;
+      btn.addEventListener('click', () => useToUnit(unit));
       li.appendChild(btn);
       resultsEl.appendChild(li);
     });
   }
 
   function update() {
-    const a = unitById(fromSel.value);
-    const b = unitById(toSel.value);
+    const u = units();
+    const vals = values();
+    const side = source.side;
+    const o = other(side);
 
-    if (edited === 'from') {
-      const n = parse(fromVal.value);
-      toVal.value = n === null ? '' : fmt(convert(n, a, b), digits());
-    } else {
-      const n = parse(toVal.value);
-      fromVal.value = n === null ? '' : fmt(convert(n, b, a), digits());
-    }
+    show(box(side), source.text !== null ? source.text : fmt(source.value, digits()));
+    show(box(o), vals[o] === null ? '' : fmt(vals[o], digits()));
 
-    fromVal.setAttribute('aria-invalid', String(fromVal.value.trim() !== '' && parse(fromVal.value) === null));
-    toVal.setAttribute('aria-invalid', String(toVal.value.trim() !== '' && parse(toVal.value) === null));
+    box(side).setAttribute('aria-invalid', String(source.error !== null));
+    box(o).setAttribute('aria-invalid', 'false');
 
-    formulaEl.textContent = '1 ' + a.sym + ' = ' + fmt(convert(1, a, b), digits()) + ' ' + b.sym;
+    formulaEl.textContent = '1 ' + u.from.sym + ' = ' + fmt(convert(1, u.from, u.to), digits()) + ' ' + u.to.sym;
     copyBtn.disabled = toVal.value === '';
-    renderResults(a, b);
+    renderResults(u, vals);
+  }
+
+  /* A unit clicked in the list becomes the To unit; the quantity stays. */
+  function useToUnit(unit) {
+    const u = units();
+    if (source.side === 'to' && unit !== u.to && source.value !== null) {
+      source = { side: 'to', text: null, value: exact(source.value, u.to, unit), error: null };
+    }
+    toSel.value = unit.id;
+    update();
   }
 
   function setCategory(c) {
+    // Carry the From number over, at full precision.
+    const from = values().from;
+    if (source.side === 'to') {
+      source = from === null ? { side: 'from', text: '', value: null, error: null } : { side: 'from', text: null, value: from, error: null };
+    }
     cat = c;
-    edited = 'from';
     renderCategories();
     fillSelects();
     update();
@@ -115,20 +154,18 @@ var App = (function () {
   }
 
   /* ---------- Events ---------- */
-  fromVal.addEventListener('input', () => { edited = 'from'; update(); });
-  toVal.addEventListener('input', () => { edited = 'to'; update(); });
+  fromVal.addEventListener('input', () => { typed('from', fromVal.value); update(); });
+  toVal.addEventListener('input', () => { typed('to', toVal.value); update(); });
   fromSel.addEventListener('change', update);
   toSel.addEventListener('change', update);
   precSel.addEventListener('change', () => { update(); save(); });
 
+  // Swap the units; each value moves with its unit, unchanged.
   swapBtn.addEventListener('click', () => {
     const f = fromSel.value;
     fromSel.value = toSel.value;
     toSel.value = f;
-    const v = fromVal.value;
-    fromVal.value = toVal.value;
-    toVal.value = v;
-    edited = 'from';
+    source = Object.assign({}, source, { side: other(source.side) });
     update();
   });
 
@@ -169,7 +206,10 @@ var App = (function () {
   cat = CATEGORIES.find((c) => c.id === saved.cat) || CATEGORIES[0];
   renderCategories();
   fillSelects();
+  typed('from', fromVal.value);
   update();
 
-  return { update };
+  /* update redraws the page; values gives the exact numbers behind both
+     boxes (for tests and debugging). */
+  return { update, values };
 })();
