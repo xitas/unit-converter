@@ -3,8 +3,14 @@
 var NumberText = (function () {
   'use strict';
 
-  /* Round to N significant digits and drop trailing zeros. */
-  function fmt(n, digits) {
+  /* Round to N significant digits and drop trailing zeros. `decimal` is
+     the decimal separator, '.' (the default) or ','. */
+  function fmt(n, digits, decimal) {
+    const text = plainOrExponent(n, digits);
+    return decimal === ',' ? text.replace('.', ',') : text;
+  }
+
+  function plainOrExponent(n, digits) {
     if (!isFinite(n)) return '';
     if (n === 0) return '0';
     const abs = Math.abs(n);
@@ -12,6 +18,18 @@ var NumberText = (function () {
       return n.toExponential(Math.max(0, digits - 1)).replace(/\.?0+e/, 'e');
     }
     return String(Number(n.toPrecision(digits)));
+  }
+
+  /* The decimal separator of a language, such as 'en-US' or 'de-DE', from
+     Intl.NumberFormat: ',' or '.'. Anything else (or an unknown language)
+     gives '.'. */
+  function decimalFor(locale) {
+    try {
+      const part = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal');
+      return part && part.value === ',' ? ',' : '.';
+    } catch (e) {
+      return '.';
+    }
   }
 
   /* ---------- Reading ----------
@@ -79,7 +97,7 @@ var NumberText = (function () {
     return r.value !== undefined ? r.value : null;
   }
 
-  return { format: fmt, read, parse };
+  return { format: fmt, read, parse, decimalFor };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = NumberText;

@@ -36,3 +36,36 @@ test('the To box explains its own invalid input', async ({ app }) => {
   await app.locator('#fromValue').fill('2');
   await expect(app.locator('#toError')).toBeHidden();
 });
+
+test('choosing Comma reads the typed text again and writes results with a comma', async ({ app }) => {
+  const decimal = app.locator('#decimal');
+  await expect(decimal.locator('option[value="auto"]')).toHaveText('Auto (period)');
+  await app.locator('#fromValue').fill('1,5');
+  await expect(app.locator('#fromError')).toContainText('Did you mean 1.5?');
+
+  await decimal.selectOption('comma');
+  await expect(app.locator('#fromError')).toBeHidden();
+  await expect(app.locator('#toValue')).toHaveValue('0,932057');
+  await expect(app.locator('#formula')).toHaveText('1 km = 0,621371 mi');
+  await expect(app.locator('#results .is-to .num')).toHaveText('0,932057');
+
+  await app.locator('#toValue').fill('2.5');
+  await expect(app.locator('#toError')).toContainText('Did you mean 2,5?');
+  await app.locator('#toValue').fill('1.234,5');
+  await expect(app.locator('#fromValue')).toHaveValue('1986,74');
+
+  await app.reload();
+  await expect(decimal).toHaveValue('comma');
+});
+
+test.describe('in a German-language browser', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('Auto uses a decimal comma', async ({ app }) => {
+    await expect(app.locator('#decimal option[value="auto"]')).toHaveText('Auto (comma)');
+    await app.locator('#fromValue').fill('2,5');
+    await expect(app.locator('#toValue')).toHaveValue('1,55343');
+    await app.locator('#decimal').selectOption('period');
+    await expect(app.locator('#fromError')).toContainText('Did you mean 2.5?');
+  });
+});

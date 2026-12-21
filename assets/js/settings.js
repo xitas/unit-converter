@@ -11,7 +11,7 @@ var Settings = (function () {
   }
 
   function save(settings, storage) {
-    try { (storage || localStorage).setItem(KEY, JSON.stringify({ cat: settings.cat, prec: settings.prec })); } catch (e) { /* ignore */ }
+    try { (storage || localStorage).setItem(KEY, JSON.stringify({ cat: settings.cat, prec: settings.prec, decimal: settings.decimal })); } catch (e) { /* ignore */ }
   }
 
   return { KEY, load, save };

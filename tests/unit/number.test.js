@@ -186,3 +186,36 @@ test('empty, too large and other text', () => {
     assert.equal(read(t, '.').value, undefined, t);
   }
 });
+
+/* ---------- Decimal separator ---------- */
+
+test('format writes a decimal comma when asked', () => {
+  assert.equal(format(1234.5, 6, ','), '1234,5');
+  assert.equal(format(-0.621371192, 6, ','), '-0,621371');
+  assert.equal(format(1.5e20, 6, ','), '1,5e+20');
+  assert.equal(format(42, 6, ','), '42');
+  assert.equal(format(1234.5, 6, '.'), '1234.5');
+  assert.equal(format(1234.5, 6), '1234.5');
+});
+
+test('text formatted with either separator reads back the same', () => {
+  for (const decimal of ['.', ',']) {
+    for (const [value] of AT_EVERY_PRECISION) {
+      for (const p of PRECISIONS) {
+        assert.equal(parse(format(value, p, decimal), decimal), parse(format(value, p)), value + ' ' + decimal);
+      }
+    }
+  }
+});
+
+test('decimalFor finds the separator of a language', () => {
+  const { decimalFor } = NumberText;
+  assert.equal(decimalFor('en-US'), '.');
+  assert.equal(decimalFor('en-GB'), '.');
+  assert.equal(decimalFor('de-DE'), ',');
+  assert.equal(decimalFor('fr-FR'), ',');
+  assert.equal(decimalFor('pt-BR'), ',');
+  assert.equal(decimalFor('ja-JP'), '.');
+  assert.equal(decimalFor('not a language'), '.');
+  assert.equal(decimalFor(undefined), decimalFor(Intl.NumberFormat().resolvedOptions().locale));
+});

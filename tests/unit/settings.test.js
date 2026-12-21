@@ -56,10 +56,10 @@ function withGlobalStorage(descriptor, fn) {
   }
 }
 
-test('stores only the category and precision', () => {
+test('stores only the category, precision and decimal separator', () => {
   const s = memoryStorage();
-  Settings.save({ cat: 'area', prec: '10', typed: '123', extra: true }, s);
-  assert.deepEqual(JSON.parse(s.data[Settings.KEY]), { cat: 'area', prec: '10' });
+  Settings.save({ cat: 'area', prec: '10', decimal: 'comma', typed: '123', extra: true }, s);
+  assert.deepEqual(JSON.parse(s.data[Settings.KEY]), { cat: 'area', prec: '10', decimal: 'comma' });
 });
 
 test('KEY is the key save writes and load reads', () => {

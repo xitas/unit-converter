@@ -56,7 +56,7 @@ test('remembers category and precision, including settings saved by the previous
 
   await app.locator('#categories button', { hasText: 'Mass' }).click();
   await app.locator('#precision').selectOption('8');
-  expect(await app.evaluate(() => localStorage.getItem('unit-converter'))).toBe('{"cat":"mass","prec":"8"}');
+  expect(await app.evaluate(() => localStorage.getItem('unit-converter'))).toBe('{"cat":"mass","prec":"8","decimal":"auto"}');
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
   await expect(app.locator('#precision')).toHaveValue('8');

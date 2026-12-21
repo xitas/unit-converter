@@ -21,6 +21,7 @@ var App = (function () {
   const resultsEl = $('results');
   const resultsTitle = $('resultsTitle');
   const precSel = $('precision');
+  const decimalSel = $('decimal');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
 
@@ -33,6 +34,11 @@ var App = (function () {
   let source = { side: 'from', text: fromVal.value, value: null, error: null };
 
   const digits = () => Number(precSel.value);
+
+  /* The decimal separator, '.' or ','. Auto follows the browser's language. */
+  const browserDecimal = NumberText.decimalFor(navigator.languages && navigator.languages[0] || navigator.language);
+  const decimal = () => (decimalSel.value === 'comma' ? ',' : decimalSel.value === 'period' ? '.' : browserDecimal);
+  const show = (n) => fmt(n, digits(), decimal());
   const unitById = (id) => cat.units.find((u) => u.id === id);
   const units = () => ({ from: unitById(fromSel.value), to: unitById(toSel.value) });
   const other = (side) => (side === 'from' ? 'to' : 'from');
@@ -43,7 +49,7 @@ var App = (function () {
 
   /* Sets the source from text typed in a box. */
   function typed(side, text) {
-    const r = read(text);
+    const r = read(text, decimal());
     source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null };
   }
 
@@ -59,7 +65,7 @@ var App = (function () {
 
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
-  const save = () => Settings.save({ cat: cat.id, prec: precSel.value });
+  const save = () => Settings.save({ cat: cat.id, prec: precSel.value, decimal: decimalSel.value });
 
   /* ---------- Rendering ---------- */
   function renderCategories() {
@@ -90,13 +96,13 @@ var App = (function () {
   }
 
   /* Writes text into a box only when it changes, so the caret stays put. */
-  function show(input, text) {
+  function put(input, text) {
     if (input.value !== text) input.value = text;
   }
 
   function renderResults(u, vals) {
     const s = u[source.side];
-    resultsTitle.textContent = vals.from === null ? 'In every unit' : fmt(vals.from, digits()) + ' ' + u.from.sym + ' in every unit';
+    resultsTitle.textContent = vals.from === null ? 'In every unit' : show(vals.from) + ' ' + u.from.sym + ' in every unit';
     resultsEl.innerHTML = '';
     cat.units.forEach((unit) => {
       const li = document.createElement('li');
@@ -106,7 +112,7 @@ var App = (function () {
       else if (unit === u.from) btn.className = 'is-from';
       btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
-      btn.querySelector('.num').textContent = source.value === null ? '—' : fmt(exact(source.value, s, unit), digits());
+      btn.querySelector('.num').textContent = source.value === null ? '—' : show(exact(source.value, s, unit));
       btn.querySelector('.sym').textContent = unit.sym;
       btn.addEventListener('click', () => useToUnit(unit));
       li.appendChild(btn);
@@ -120,15 +126,15 @@ var App = (function () {
     const side = source.side;
     const o = other(side);
 
-    show(box(side), source.text !== null ? source.text : fmt(source.value, digits()));
-    show(box(o), vals[o] === null ? '' : fmt(vals[o], digits()));
+    put(box(side), source.text !== null ? source.text : show(source.value));
+    put(box(o), vals[o] === null ? '' : show(vals[o]));
 
     box(side).setAttribute('aria-invalid', String(source.error !== null));
     box(o).setAttribute('aria-invalid', 'false');
     errorEl[side].textContent = source.error ? source.error.error : '';
     errorEl[o].textContent = '';
 
-    formulaEl.textContent = '1 ' + u.from.sym + ' = ' + fmt(convert(1, u.from, u.to), digits()) + ' ' + u.to.sym;
+    formulaEl.textContent = '1 ' + u.from.sym + ' = ' + show(convert(1, u.from, u.to)) + ' ' + u.to.sym;
     copyBtn.disabled = toVal.value === '';
     renderResults(u, vals);
   }
@@ -162,6 +168,12 @@ var App = (function () {
   fromSel.addEventListener('change', update);
   toSel.addEventListener('change', update);
   precSel.addEventListener('change', () => { update(); save(); });
+  // Typed text is read again with the new separator.
+  decimalSel.addEventListener('change', () => {
+    if (source.text !== null) typed(source.side, source.text);
+    update();
+    save();
+  });
 
   // Swap the units; each value moves with its unit, unchanged.
   swapBtn.addEventListener('click', () => {
@@ -206,6 +218,8 @@ var App = (function () {
   /* ---------- Start ---------- */
   const saved = load();
   if (saved.prec && precSel.querySelector('option[value="' + saved.prec + '"]')) precSel.value = saved.prec;
+  if (['auto', 'period', 'comma'].includes(saved.decimal)) decimalSel.value = saved.decimal;
+  decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat) || CATEGORIES[0];
   renderCategories();
   fillSelects();
