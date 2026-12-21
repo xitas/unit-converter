@@ -6,6 +6,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\"",
+    "test:slow": "node --test \"tests/slow/*.test.js\"",
     "serve": "node tools/server.js"
   },
   "devDependencies": {
