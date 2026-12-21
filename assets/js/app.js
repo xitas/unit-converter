@@ -4,9 +4,7 @@
   const CATEGORIES = Units.categories;
 
   /* ---------- Conversion ---------- */
-  const toBase = (u, v) => (u.to ? u.to(v) : v * u.f);
-  const fromBase = (u, b) => (u.from ? u.from(b) : b / u.f);
-  const convert = (v, a, b) => fromBase(b, toBase(a, v));
+  const convert = Convert.convert;
 
   const fmt = NumberText.format;
   const parse = NumberText.parse;
