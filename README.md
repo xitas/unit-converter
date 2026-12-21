@@ -29,28 +29,22 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 │       ├── settings.js      # Saving and loading settings (global: Settings)
 │       └── app.js           # Page UI only (global: App)
 ├── tests/
-│   ├── unit/                # Node tests for the logic (npm test)
+│   ├── unit/                # Node tests for the logic (npm test), known bugs as todo
 │   ├── slow/                # Large generated tests (npm run test:slow)
-│   ├── browser/             # Playwright tests (npm run test:browser)
+│   ├── browser/             # Playwright tests (npm run test:browser), known bugs as expected to fail
 │   └── helpers/             # Shared test code
 ├── tools/
 │   ├── server.js            # Local server that behaves like GitHub Pages
 │   └── record-page.js       # Records page output to prove a refactor changes nothing
+├── .github/workflows/
+│   └── test.yml             # CI: all test suites on every push and pull request
 ├── LICENSE
 └── README.md
 ```
 
 The scripts are plain (not modules) so the page also works when opened from a file. Each one defines a single global. The four logic files have no DOM code and also load in Node for testing.
 
-To run the tests, install the dev dependency (Playwright) and its browsers once:
-
-```bash
-npm install
-npx playwright install chromium firefox
-npm test                  # unit tests
-npm run test:slow         # full round trips over every unit pair
-npm run test:browser      # Chromium and Firefox, from file:// and the local server
-```
+See [Running tests](#running-tests) for the test suites.
 
 ## Getting started
 
@@ -70,6 +64,59 @@ python3 -m http.server 8000
 ```
 
 Then visit `http://localhost:8000`.
+
+## Running tests
+
+Install the dev dependency (Playwright, used only for tests) and its browsers once:
+
+```bash
+npm install
+npx playwright install chromium firefox
+```
+
+| Command | What it runs |
+| --- | --- |
+| `npm test` | Unit tests of the logic in Node, including a quick sample of round trips |
+| `npm run test:slow` | Round trips with random values over every unit pair |
+| `npm run test:browser` | Page tests in Chromium and Firefox, each from `file://` and from a local server |
+| `npm run serve` | The local server alone, at http://localhost:4173/unit-converter/ |
+
+The local server serves the site under `/unit-converter/` and rejects paths with the wrong letter case, as GitHub Pages does.
+
+### Known bugs
+
+Bugs that are known but not fixed yet have tests that state the correct behavior:
+
+- In `tests/unit/known-bugs.test.js` they are reported as **todo**, so `npm test` still passes. A guard test fails if one of them starts passing.
+- In `tests/browser/known-bugs.spec.js` they are **expected to fail**. Playwright reports an error if one passes. To see why each one fails, run:
+  ```bash
+  SHOW_KNOWN_BUGS=1 npx playwright test tests/browser/known-bugs.spec.js
+  ```
+  In PowerShell, set the variable first: `$env:SHOW_KNOWN_BUGS = 1`.
+
+When a bug is fixed, move its test into the regular tests.
+
+### Browser tests on Linux with Docker
+
+CI runs the browser tests in the official Playwright image. To run them the same way locally, use the image tag that matches the installed `@playwright/test` version (1.66.1). The second `-v` keeps the container's `node_modules` separate from yours.
+
+```bash
+docker run --rm --ipc=host -v "$PWD:/work" -v /work/node_modules -w /work \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
+  bash -c "npm ci && npx playwright test"
+```
+
+In PowerShell, use `${PWD}` instead of `$PWD`, and put the command on one line.
+
+### Continuous integration
+
+[`.github/workflows/test.yml`](.github/workflows/test.yml) runs on every push and pull request, as parallel jobs:
+
+- **Unit tests** on Node 22 and Node 24
+- **Slow tests** on Node 24
+- **Browser tests** in Chromium and in Firefox, from `file://` and from the local server, in the Playwright Docker image
+
+Each job has a 5-minute limit and each step its own limit. When a browser test fails, its trace and screenshot are uploaded as an artifact and kept for 14 days. `npm test` checks that the workflow's Playwright image matches the installed version.
 
 ## How it works
 
