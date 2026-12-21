@@ -1,32 +1,42 @@
 /* Layout: header, category chips, a From / swap / To card, a formula bar, then a grid showing the value in every unit. */
 :root {
-  --bg: #f2f5f4;
-  --surface: #ffffff;
-  --surface-2: #eaf0ef;
-  --fg: #13201f;
-  --muted: #586967;
-  --line: #d3dcda;
-  --accent: #0b7a75;
-  --accent-fg: #ffffff;
-  --accent-soft: #d9efed;
-  --err: #b3261e;
   /* System fonts only: nothing is loaded from other sites. */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
+/* Colors: black, white and soft grays only, never pure black. Every color
+   used below is one of these variables; tests check that no literal color
+   appears after the two blocks, and the contrast of text and borders. */
+
+/* Light */
+:root {
+  --bg: #f2f2f2;          /* page */
+  --surface: #ffffff;     /* panels, buttons */
+  --surface-2: #e8e8e8;   /* hover */
+  --fg: #1f1f1f;          /* text */
+  --muted: #595959;       /* secondary text */
+  --line: #808080;        /* control borders, 3:1 or more */
+  --accent: #262626;      /* main button, chosen item */
+  --accent-hover: #3d3d3d;
+  --accent-fg: #f5f5f5;   /* text on --accent */
+  --accent-soft: #e3e3e3; /* the To unit in the list */
+  color-scheme: light;
+}
+
+/* Dark */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1514;
-    --surface: #152020;
-    --surface-2: #1b2928;
-    --fg: #e2ecea;
-    --muted: #95a8a5;
-    --line: #2a3a38;
-    --accent: #3fc4bb;
-    --accent-fg: #04201e;
-    --accent-soft: #17322f;
-    --err: #ff9187;
+    --bg: #1c1c1c;
+    --surface: #272727;
+    --surface-2: #323232;
+    --fg: #e8e8e8;
+    --muted: #a8a8a8;
+    --line: #7a7a7a;
+    --accent: #e0e0e0;
+    --accent-hover: #f0f0f0;
+    --accent-fg: #1c1c1c;
+    --accent-soft: #3a3a3a;
     color-scheme: dark;
   }
 }
@@ -67,7 +77,7 @@ button, select {
 }
 button:hover, select:hover { background: var(--surface-2); }
 button:focus-visible, select:focus-visible, input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
 
@@ -111,7 +121,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.value[aria-invalid="true"] { border-color: var(--err); }
+.value[aria-invalid="true"] { border: 2px solid var(--fg); padding: 0 13px; }
 .unit { width: 100%; height: 40px; padding: 0 10px; }
 
 .swap {
@@ -132,8 +142,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .field select, .btn { height: 32px; padding: 0 12px; }
 .btn { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn:hover { background: var(--accent); filter: brightness(1.08); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; background: var(--accent); border-color: var(--accent); }
 
 /* All units */
 .all h2 {
@@ -170,7 +180,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 .results .sym { font-size: 12px; color: var(--muted); }
 .results .is-to { background: var(--accent-soft); border-color: var(--accent); }
-.results .is-from { border-style: dashed; border-color: var(--accent); }
+.results .is-from { border-style: dashed; border-color: var(--fg); }
 
 .foot { color: var(--muted); font-size: 12px; }
 

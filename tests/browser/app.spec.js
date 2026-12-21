@@ -69,7 +69,7 @@ test('fits a 390 px phone screen in dark mode without sideways scrolling', async
   const width = await app.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
   const bg = await app.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(14, 21, 20)');
+  expect(bg).toBe('rgb(28, 28, 28)');
 });
 
 test('changing units after typing in To keeps the typed value and recalculates From from it', async ({ app }) => {
