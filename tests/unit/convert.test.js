@@ -48,3 +48,60 @@ test('round trips over every unit pair (quick sample)', () => {
   assert.ok(checked > 5000);
   assert.deepEqual(failures, []);
 });
+
+test('toBase multiplies and fromBase divides by the factor, exactly', () => {
+  const km = unit('length', 'km');
+  assert.equal(Convert.toBase(km, 2.5), 2500);
+  assert.equal(Convert.fromBase(km, 2500), 2.5);
+  assert.equal(Convert.toBase(km, -3), -3000);
+  assert.equal(Convert.fromBase(km, -3000), -3);
+  assert.equal(Convert.toBase(km, 0), 0);
+  assert.equal(Convert.fromBase(km, 0), 0);
+  const lb = unit('mass', 'lb');
+  assert.equal(Convert.toBase(lb, 1), 0.45359237);
+  assert.equal(Convert.fromBase(lb, 0.45359237), 1);
+});
+
+test('toBase and fromBase use the functions of temperature units', () => {
+  const c = unit('temperature', 'c');
+  const f = unit('temperature', 'f');
+  assert.equal(Convert.toBase(c, 0), 273.15);
+  assert.equal(Convert.fromBase(c, 0), -273.15);
+  assert.equal(Convert.toBase(f, 32), 273.15);
+  assert.equal(Convert.fromBase(f, 373.15), 212);
+});
+
+test('exact conversions between linear units', () => {
+  assert.equal(conv(1, 'length', 'km', 'm'), 1000);
+  assert.equal(conv(1, 'length', 'mi', 'ft'), 5280);
+  assert.equal(conv(1, 'length', 'yd', 'ft'), 3);
+  assert.equal(conv(1, 'volume', 'gal', 'qt'), 4);
+  assert.equal(conv(3.6, 'speed', 'kmh', 'ms'), 1);
+  assert.equal(conv(1, 'data', 'kib', 'b'), 1024);
+  assert.equal(conv(1, 'time', 'wk', 'h'), 168);
+});
+
+test('negative numbers and zero', () => {
+  assert.equal(conv(-1, 'length', 'km', 'm'), -1000);
+  assert.equal(conv(-2.5, 'mass', 'kg', 'g'), -2500);
+  assert.equal(conv(-1, 'time', 'h', 's'), -3600);
+  assert.equal(conv(0, 'length', 'km', 'mi'), 0);
+  assert.equal(conv(0, 'pressure', 'psi', 'bar'), 0);
+  assert.equal(conv(0, 'temperature', 'c', 'f'), 32);
+  assert.equal(conv(-10, 'temperature', 'c', 'k'), 263.15);
+});
+
+test('temperature at known points, exactly', () => {
+  assert.equal(conv(-40, 'temperature', 'c', 'f'), -40);
+  assert.equal(conv(-40, 'temperature', 'f', 'c'), -40);
+  assert.equal(conv(0, 'temperature', 'k', 'c'), -273.15);
+  assert.equal(conv(-273.15, 'temperature', 'c', 'k'), 0);
+  assert.equal(conv(-459.67, 'temperature', 'f', 'k'), 0);
+  assert.equal(conv(0, 'temperature', 'c', 'k'), 273.15);
+  assert.equal(conv(273.15, 'temperature', 'k', 'c'), 0);
+  assert.equal(conv(100, 'temperature', 'c', 'f'), 212);
+  assert.equal(conv(212, 'temperature', 'f', 'c'), 100);
+  assert.equal(conv(32, 'temperature', 'f', 'c'), 0);
+  assert.equal(conv(37, 'temperature', 'c', 'f'), 98.6);
+  assert.equal(conv(98.6, 'temperature', 'f', 'c'), 37);
+});
