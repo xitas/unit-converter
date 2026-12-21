@@ -51,12 +51,14 @@ var NumberText = (function () {
     const int = '(?:\\d{1,3}(?:' + g + '\\d{3})+|\\d{1,3}(?:' + SPACE + '\\d{3})+|\\d+)';
     return new RegExp('^(?:(' + int + ')(?:' + d + '(\\d*))?|' + d + '(\\d+))$');
   }
+  const MANTISSA = { '.': mantissaPattern('.'), ',': mantissaPattern(',') };
+  const HAS_SPACE = new RegExp(SPACE);
 
   /* The number in the text, or null. */
   function strictValue(text, decimal) {
     const m = text.match(/^([+-]?)([^eE]*)(?:[eE]([+-]?\d+))?$/);
     if (!m) return null;
-    const parts = m[2].match(mantissaPattern(decimal));
+    const parts = m[2].match(MANTISSA[decimal]);
     if (!parts) return null;
     const int = (parts[1] || '0').replace(/\D/g, '');
     const frac = parts[2] !== undefined ? parts[2] : (parts[3] || '');
@@ -89,7 +91,7 @@ var NumberText = (function () {
       const name = other === ',' ? 'Commas' : 'Periods';
       return { error: name + ' only separate thousands, in groups of three (' + example(decimal) + ').' + hint, suggestion };
     }
-    if (new RegExp(SPACE).test(t)) {
+    if (HAS_SPACE.test(t)) {
       return { error: 'Spaces only separate thousands, in groups of three (' + example(decimal).replace(other, ' ') + ').' + hint, suggestion };
     }
     return { error: 'Enter a number, such as ' + example(decimal) + ' or 1e3.' + hint, suggestion };
