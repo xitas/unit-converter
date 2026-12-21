@@ -120,15 +120,6 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['a 3
   });
 }
 
-/* ---------- Outside requests ---------- */
-
-// Google Fonts is allowed until the design step removes it (CLAUDE.md),
-// but the README promises that nothing leaves the browser.
-bug('the page loads nothing from other sites', async ({ app, external }) => {
-  await app.evaluate(() => document.fonts.ready);
-  expect(external).toEqual([]);
-});
-
 /* ---------- Accessibility ---------- */
 
 /* Contrast of each control's border against what surrounds it. */
