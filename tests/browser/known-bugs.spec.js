@@ -57,3 +57,27 @@ bug('the formula line is not shown for invalid input', async ({ app }) => {
   await quick.poll(() => app.locator('#formula').evaluate((e) => e.offsetParent === null || e.textContent.trim() === ''))
     .toBe(true);
 });
+
+/* ---------- Copy ---------- */
+
+bug('Copy is disabled while To holds invalid text', async ({ app }) => {
+  await app.locator('#toValue').fill('abc');
+  await quick(app.locator('#copy')).toBeDisabled();
+});
+
+bug('"Copied" lasts 1.5 s after the last click, not the first', async ({ page, baseURL }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+  });
+  await page.goto(baseURL);
+  const copy = page.locator('#copy');
+  await copy.click();
+  await expect(copy).toHaveText('Copied');
+  await page.clock.runFor(1000);
+  await copy.click();
+  await expect(copy).toHaveText('Copied');
+  // 1.6 s after the first click, but only 0.6 s after the second.
+  await page.clock.runFor(600);
+  await quick(copy).toHaveText('Copied');
+});
