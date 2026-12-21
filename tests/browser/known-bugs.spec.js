@@ -35,3 +35,25 @@ bug('after typing in To, the list shows the typed value for the To unit', async 
   await app.locator('#toValue').fill('1');
   await quick(app.locator('#results .is-to .num')).toHaveText('1');
 });
+
+/* ---------- Temperature and the formula line ---------- */
+
+bug('temperatures below absolute zero are not accepted', async ({ app }) => {
+  await app.locator('#categories button', { hasText: 'Temperature' }).click();
+  await app.locator('#toUnit').selectOption('k');
+  await app.locator('#fromValue').fill('-300');
+  // -300 °C would be -26.85 K, which cannot exist.
+  await quick(app.locator('#toValue')).not.toHaveValue(/^-/);
+});
+
+bug('the formula line does not claim a ratio for temperature scales', async ({ app }) => {
+  await app.locator('#categories button', { hasText: 'Temperature' }).click();
+  // 2 °C is not 2 × 33.8 °F, so "1 °C = 33.8 °F" misleads.
+  await quick(app.locator('#formula')).not.toHaveText('1 °C = 33.8 °F');
+});
+
+bug('the formula line is not shown for invalid input', async ({ app }) => {
+  await app.locator('#fromValue').fill('abc');
+  await quick.poll(() => app.locator('#formula').evaluate((e) => e.offsetParent === null || e.textContent.trim() === ''))
+    .toBe(true);
+});
