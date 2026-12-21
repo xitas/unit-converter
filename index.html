@@ -91,7 +91,8 @@
     <section class="converter" aria-label="Converter">
       <div class="side">
         <label class="label" for="fromValue">From</label>
-        <input id="fromValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1">
+        <input id="fromValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="fromError" value="1">
+        <p id="fromError" class="error" aria-live="polite"></p>
         <select id="fromUnit" class="unit" aria-label="From unit"></select>
       </div>
 
@@ -103,7 +104,8 @@
 
       <div class="side">
         <label class="label" for="toValue">To</label>
-        <input id="toValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <input id="toValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="toError">
+        <p id="toError" class="error" aria-live="polite"></p>
         <select id="toUnit" class="unit" aria-label="To unit"></select>
       </div>
     </section>

@@ -22,6 +22,7 @@ var App = (function () {
   const resultsTitle = $('resultsTitle');
   const precSel = $('precision');
   const copyBtn = $('copy');
+  const errorEl = { from: $('fromError'), to: $('toError') };
 
   let cat = CATEGORIES[0];
 
@@ -124,6 +125,8 @@ var App = (function () {
 
     box(side).setAttribute('aria-invalid', String(source.error !== null));
     box(o).setAttribute('aria-invalid', 'false');
+    errorEl[side].textContent = source.error ? source.error.error : '';
+    errorEl[o].textContent = '';
 
     formulaEl.textContent = '1 ' + u.from.sym + ' = ' + fmt(convert(1, u.from, u.to), digits()) + ' ' + u.to.sym;
     copyBtn.disabled = toVal.value === '';

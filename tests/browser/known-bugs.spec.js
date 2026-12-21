@@ -56,11 +56,3 @@ bug('"Copied" lasts 1.5 s after the last click, not the first', async ({ page, b
   await page.clock.runFor(600);
   await quick(copy).toHaveText('Copied');
 });
-
-/* ---------- Accessibility ---------- */
-
-// WCAG 2.2 SC 1.4.1 Use of Color, and 3.3.1 Error Identification.
-bug('invalid input is explained in text, not only by a red border', async ({ app }) => {
-  await app.locator('#fromValue').fill('abc');
-  await quick(app.locator('#fromValue')).toHaveAccessibleDescription(/\S/);
-});
