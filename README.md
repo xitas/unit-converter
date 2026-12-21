@@ -69,6 +69,10 @@ Add a new category by adding an object with `id`, `label`, the default `from` an
 - KB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
 - Results are rounded to the chosen number of significant digits.
 
+## Contributing
+
+Bug reports and ideas are welcome as issues. Pull requests aren't accepted at the moment.
+
 ## License
 
-Add a license of your choice (for example MIT) in a `LICENSE` file.
+Free for personal and other non-commercial use. Commercial use needs permission: open a GitHub issue to ask. The full terms are in [LICENSE](LICENSE) (PolyForm Noncommercial License 1.0.0).
