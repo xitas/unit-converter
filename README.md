@@ -19,10 +19,37 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 
 ```
 .
-├── index.html   # Page markup
-├── style.css    # Styles
-├── script.js    # Unit data, conversion logic and UI
+├── index.html               # Page markup; loads the scripts below in order
+├── assets/
+│   ├── css/style.css        # Styles
+│   └── js/
+│       ├── units.js         # Categories and unit definitions (global: Units)
+│       ├── convert.js       # Conversion through the base unit (global: Convert)
+│       ├── number.js        # Parsing and formatting numbers (global: NumberText)
+│       ├── settings.js      # Saving and loading settings (global: Settings)
+│       └── app.js           # Page UI only (global: App)
+├── tests/
+│   ├── unit/                # Node tests for the logic (npm test)
+│   ├── slow/                # Large generated tests (npm run test:slow)
+│   ├── browser/             # Playwright tests (npm run test:browser)
+│   └── helpers/             # Shared test code
+├── tools/
+│   ├── server.js            # Local server that behaves like GitHub Pages
+│   └── record-page.js       # Records page output to prove a refactor changes nothing
+├── LICENSE
 └── README.md
+```
+
+The scripts are plain (not modules) so the page also works when opened from a file. Each one defines a single global. The four logic files have no DOM code and also load in Node for testing.
+
+To run the tests, install the dev dependency (Playwright) and its browsers once:
+
+```bash
+npm install
+npx playwright install chromium firefox
+npm test                  # unit tests
+npm run test:slow         # full round trips over every unit pair
+npm run test:browser      # Chromium and Firefox, from file:// and the local server
 ```
 
 ## Getting started
@@ -52,7 +79,7 @@ Most units are a single factor. Temperature uses formulas instead, because Celsi
 
 ## Add a unit or a category
 
-Open `script.js` and edit the `CATEGORIES` list.
+Open `assets/js/units.js` and edit the `CATEGORIES` list.
 
 Add a unit to an existing category with `lin(id, name, symbol, factor)`, where `factor` is how many base units one of the new unit equals:
 
