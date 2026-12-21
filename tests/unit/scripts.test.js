@@ -73,3 +73,12 @@ test('app.js declares only its own global', () => {
   const topLevel = src.split('\n').filter((l) => /^(var|let|const|function|class)\b/.test(l));
   assert.deepEqual(topLevel.map((l) => l.match(/^\w+\s+(\w+)/)[1]), ['App']);
 });
+
+test('the Content-Security-Policy meta tag comes before any stylesheet or script', () => {
+  const csp = html.indexOf('http-equiv="Content-Security-Policy"');
+  assert.ok(csp > 0, 'policy present');
+  for (const tag of ['<link', '<script', '<style']) {
+    const at = html.indexOf(tag);
+    if (at !== -1) assert.ok(csp < at, tag + ' comes before the policy');
+  }
+});

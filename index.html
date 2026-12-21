@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Same policy as my other apps: no connections, forms, plugins, frames or <base>. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Unit Converter</title>
   <meta name="description" content="Convert length, mass, temperature, volume, area, speed, time, data, energy and pressure instantly in your browser.">
