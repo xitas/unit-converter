@@ -25,6 +25,8 @@ var App = (function () {
   const decimalSel = $('decimal');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
+  const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
+  const noteEl = { from: $('fromNote'), to: $('toNote') };
 
   let cat = CATEGORIES[0];
 
@@ -158,7 +160,27 @@ var App = (function () {
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;
     copyBtn.disabled = vals.to === null;
+    renderInfo(u);
     renderResults(u, vals);
+  }
+
+  /* The note behind the ⓘ button: "1 ft = 0.3048 m exactly. Source: …". */
+  function sourceText(unit) {
+    const s = unit.source;
+    const exactly = s.exact && /^1 /.test(s.def) ? ' exactly' : '';
+    return s.def + exactly + '.' + (s.note ? ' ' + s.note : '') + ' Source: ' + s.ref + '.';
+  }
+
+  function renderInfo(u) {
+    ['from', 'to'].forEach((side) => {
+      infoBtn[side].setAttribute('aria-label', 'About ' + u[side].name + ' (' + u[side].sym + ')');
+      noteEl[side].textContent = sourceText(u[side]);
+    });
+  }
+
+  function toggleInfo(side, open) {
+    infoBtn[side].setAttribute('aria-expanded', String(open));
+    noteEl[side].hidden = !open;
   }
 
   /* "1 km = 0.621371 mi", or the real formula for scales with different
@@ -208,6 +230,14 @@ var App = (function () {
     if (source.text !== null) typed(source.side, source.text);
     update();
     save();
+  });
+
+  // The ⓘ buttons open and close their note; Escape closes it.
+  ['from', 'to'].forEach((side) => {
+    infoBtn[side].addEventListener('click', () => toggleInfo(side, noteEl[side].hidden));
+    infoBtn[side].addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !noteEl[side].hidden) { toggleInfo(side, false); e.stopPropagation(); }
+    });
   });
 
   // Swap the units; each value moves with its unit, unchanged.
