@@ -301,6 +301,19 @@ var Units = (function () {
         u('gpm', 'Gallon per minute (US)', 'US gal/min', GAL_US, src('1 US gal/min = 3.785 411 784 L/min', HB44)),
         u('gpmuk', 'Gallon per minute (UK)', 'UK gal/min', GAL_UK, src('1 UK gal/min = 4.546 09 L/min', UK))
       ]
+    },
+    {
+      id: 'datarate', label: 'Data rate', from: 'mbits', to: 'mbs', // base: bit per second
+      units: [
+        u('bits', 'Bit per second', 'bit/s', F(1), src('1 bit/s = 1 bit per second', IEC)),
+        u('kbits', 'Kilobit per second', 'kbit/s', F(1000), src('1 kbit/s = 1000 bit/s', IEC)),
+        u('mbits', 'Megabit per second', 'Mbit/s', q('1e6'), src('1 Mbit/s = 1 000 000 bit/s', IEC)),
+        u('gbits', 'Gigabit per second', 'Gbit/s', q('1e9'), src('1 Gbit/s = 1 000 000 000 bit/s', IEC)),
+        u('bs', 'Byte per second', 'B/s', F(8), src('1 B/s = 8 bit/s', IEC)),
+        u('kbs', 'Kilobyte per second', 'kB/s', F(8000), src('1 kB/s = 8000 bit/s', IEC)),
+        u('mbs', 'Megabyte per second', 'MB/s', q('8e6'), src('1 MB/s = 8 000 000 bit/s', IEC)),
+        u('gbs', 'Gigabyte per second', 'GB/s', q('8e9'), src('1 GB/s = 8 000 000 000 bit/s', IEC))
+      ]
     }
   ];
 

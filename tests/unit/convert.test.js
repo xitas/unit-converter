@@ -238,3 +238,10 @@ test('known values: density and flow rate', () => {
   is('1', 'flow', 'm3h', 'lmin', '50/3');
   is('60', 'flow', 'lmin', 'm3h', '3.6');
 });
+
+test('known values: data rate', () => {
+  is('100', 'datarate', 'mbits', 'mbs', '12.5');
+  is('1', 'datarate', 'gbits', 'mbits', '1000');
+  is('1', 'datarate', 'gbs', 'gbits', '8');
+  is('1', 'datarate', 'kbs', 'bits', '8000');
+});

@@ -180,7 +180,16 @@ const TABLE = {
     ['lmin', 'Liter per minute', 'L/min', F(1)],
     ['m3h', 'Cubic meter per hour', 'm³/h', F(1000).div(F(60))],
     ['gpm', 'Gallon per minute (US)', 'US gal/min', GALLON_US],
-    ['gpmuk', 'Gallon per minute (UK)', 'UK gal/min', GALLON_UK]] }
+    ['gpmuk', 'Gallon per minute (UK)', 'UK gal/min', GALLON_UK]] },
+  datarate: { base: 'bits', from: 'mbits', to: 'mbs', units: [
+    ['bits', 'Bit per second', 'bit/s', F(1)],
+    ['kbits', 'Kilobit per second', 'kbit/s', F(10).pow(3)],
+    ['mbits', 'Megabit per second', 'Mbit/s', F(10).pow(6)],
+    ['gbits', 'Gigabit per second', 'Gbit/s', F(10).pow(9)],
+    ['bs', 'Byte per second', 'B/s', F(8)],
+    ['kbs', 'Kilobyte per second', 'kB/s', F(8).mul(F(10).pow(3))],
+    ['mbs', 'Megabyte per second', 'MB/s', F(8).mul(F(10).pow(6))],
+    ['gbs', 'Gigabyte per second', 'GB/s', F(8).mul(F(10).pow(9))]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {
@@ -265,7 +274,7 @@ test('a definition written as "1 sym = number base" matches the stored fraction'
   // Where the definition ends in a plain decimal of the base unit, read it
   // and compare: the text shown to people must agree with the data.
   const BASE = { length: 'm', mass: 'kg', volume: 'L', area: 'm²', speed: 'm/s', time: 's', data: 'B', energy: 'J', pressure: 'Pa',
-    frequency: 'Hz', power: 'W', force: 'N', torque: 'N·m', density: 'kg/m³', flow: 'L/min' };
+    frequency: 'Hz', power: 'W', force: 'N', torque: 'N·m', density: 'kg/m³', flow: 'L/min', datarate: 'bit/s' };
   let checked = 0;
   for (const c of Units.categories) {
     const base = BASE[c.id];
