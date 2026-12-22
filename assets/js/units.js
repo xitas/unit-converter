@@ -334,6 +334,61 @@ var Units = (function () {
     }
   ];
 
+  /* Other names and spellings people type, by category and unit id (the
+     unit's own name, plural and symbol are always understood too). */
+  const ALIASES = {
+    length: {
+      nm: ['nanometre'], um: ['um', 'micron', 'microns', 'micrometre'], mm: ['millimetre'], cm: ['centimetre'],
+      m: ['metre', 'metres'], km: ['kilometre', 'kilometres', 'kms', 'klick'], mil: ['thou', 'mils'],
+      in: ['inch', 'inches', '"'], ft: ['feet', "'"], yd: ['yards'], fur: ['furlongs'], mi: ['miles'],
+      nmi: ['nautical miles', 'nm (nautical)'], au: ['AU'], ly: ['lightyear', 'light year', 'light years']
+    },
+    mass: {
+      ug: ['ug', 'mcg', 'microgramme'], mg: ['milligramme'], g: ['gramme', 'grammes'], kg: ['kilo', 'kilos', 'kilogramme'],
+      t: ['tonne', 'tonnes', 'metric ton'], gr: ['grains'], ct: ['carats'], oz: ['ounces'], lb: ['lbs', 'pounds'],
+      st: ['stones'], tonus: ['short ton', 'short tons'], tonuk: ['long ton', 'long tons']
+    },
+    temperature: {
+      c: ['c', 'celsius', 'centigrade', 'degc', 'deg c'], f: ['f', 'fahrenheit', 'degf', 'deg f'], k: ['k', 'kelvins']
+    },
+    volume: {
+      ml: ['millilitre', 'millilitres'], cm3: ['cc', 'cm3'], l: ['litre', 'litres', 'liters', 'ltr', 'l'], m3: ['m3', 'cubic metre'],
+      in3: ['in3', 'cu in'], ft3: ['ft3', 'cu ft'], tsp: ['tsp', 'teaspoons'], tbsp: ['tbsp', 'tablespoons'],
+      floz: ['fl oz', 'fluid ounces'], cup: ['cup', 'cups'], pt: ['pint', 'pints'], qt: ['quart', 'quarts'],
+      gal: ['gal', 'gallon', 'gallons', 'us gallon'], flozuk: ['imperial fluid ounce'], ptuk: ['imperial pint'],
+      qtuk: ['imperial quart'], galuk: ['imperial gallon', 'uk gallon']
+    },
+    area: {
+      mm2: ['mm2'], cm2: ['cm2'], m2: ['m2', 'sq m', 'square metre', 'square metres'], ha: ['hectares'],
+      km2: ['km2', 'sq km'], in2: ['in2', 'sq in'], ft2: ['ft2', 'sq ft', 'sqft'], yd2: ['yd2', 'sq yd'],
+      ac: ['acres'], mi2: ['mi2', 'sq mi']
+    },
+    speed: {
+      ms: ['mps', 'metres per second'], kmh: ['kph', 'kmph', 'km/hr', 'kmh'], mph: ['mi/h'], kn: ['knot', 'knots', 'kt', 'kts'],
+      fts: ['fps']
+    },
+    time: {
+      nsec: ['nanoseconds'], usec: ['us', 'microseconds'], msec: ['msec', 'milliseconds'], s: ['sec', 'secs', 'seconds'],
+      min: ['mins', 'minutes'], h: ['hr', 'hrs', 'hour', 'hours'], d: ['day', 'days'], wk: ['week', 'weeks'],
+      mo: ['month', 'months'], yr: ['year', 'years', 'y'], yrj: ['julian years'], dec: ['decades']
+    },
+    data: { b: ['byte', 'bytes'], bit: ['bits'], kib: ['kib'], mib: ['mib'], gib: ['gib'], pib: ['pib'] },
+    energy: { j: ['joules'], kcal: ['calories (food)', 'food calories'], kwh: ['kw h'], btu: ['btus'], ev: ['ev'] },
+    pressure: { pa: ['pascals'], hpa: ['mbar', 'millibar', 'millibars'], psi: ['psi'], mmhg: ['mm hg'], inhg: ['in hg'], atm: ['atmospheres'] },
+    angle: { deg: ['deg', 'degree', 'degrees'], rad: ['radians'], grad: ['grad', 'gradians'], turn: ['turns', 'revolution', 'revolutions'] },
+    frequency: { hz: ['hz'], rpm: ['rpm'] },
+    power: { w: ['watts'], kw: ['kilowatts'], hp: ['bhp'], ps: ['metric horsepower'] },
+    force: { n: ['newtons'], lbf: ['pound force'], kgf: ['kilopond'] },
+    torque: { nm: ['nm', 'newton metre'], lbfft: ['ft lb', 'ft-lb', 'lb ft'], lbfin: ['in lb', 'in-lb'] },
+    density: {},
+    flow: { lmin: ['lpm', 'l/min'], gpm: ['gpm'] },
+    datarate: { bits: ['bps'], kbits: ['kbps'], mbits: ['mbps'], gbits: ['gbps'] },
+    fuel: { kml: ['kmpl', 'km/l'], l100km: ['l/100km', 'l/100 km'], mpg: ['mpg', 'miles per gallon'], mpguk: ['imperial mpg'] }
+  };
+  for (const c of categories) {
+    for (const unit of c.units) unit.aliases = (ALIASES[c.id] && ALIASES[c.id][unit.id]) || [];
+  }
+
   return { categories, SOURCES, PI };
 })();
 
