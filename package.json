@@ -10,7 +10,8 @@
     "test:browser": "playwright test",
     "serve": "node tools/server.js",
     "icons": "node tools/make-icons.js",
-    "build-sw": "node tools/build-sw.js"
+    "build-sw": "node tools/build-sw.js",
+    "og-image": "node tools/make-og-image.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"
