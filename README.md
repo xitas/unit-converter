@@ -30,8 +30,11 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 ```
 .
 ├── index.html               # Page markup, the theme script (global: Theme), then the scripts below in order
+├── manifest.webmanifest     # Installing: name, colors, icons and shortcuts
+├── sw.js                    # Service worker: keeps the app's files for offline use
 ├── assets/
 │   ├── css/style.css        # Styles
+│   ├── icons/               # App icons, made by tools/make-icons.js
 │   └── js/
 │       ├── fraction.js      # Exact fractions with BigInt (global: Fraction)
 │       ├── units.js         # Categories and exact unit definitions, with sources (global: Units)
@@ -40,6 +43,7 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 │       ├── search.js        # Finding units by name, symbol and alias (global: Search)
 │       ├── expression.js    # Reading math, mixed numbers, mixed units and quick conversions (global: Expression)
 │       ├── link.js          # Share links in the address hash (global: Link)
+│       ├── pwa.js           # Offline use and installing: the decisions (global: Pwa)
 │       ├── settings.js      # Saving and loading settings (global: Settings)
 │       └── app.js           # Page UI only (global: App)
 ├── tests/
@@ -49,6 +53,8 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 │   └── helpers/             # Shared test code
 ├── tools/
 │   ├── server.js            # Local server that behaves like GitHub Pages
+│   ├── build-sw.js          # Writes each app file's hash into sw.js (npm run build-sw)
+│   ├── make-icons.js        # Makes the icons and their <head> links (npm run icons)
 │   └── record-page.js       # Records page output to prove a refactor changes nothing
 ├── .github/workflows/
 │   └── test.yml             # CI: all test suites on every push and pull request
@@ -56,7 +62,9 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 └── README.md
 ```
 
-The scripts are plain (not modules) so the page also works when opened from a file. Each one defines a single global. The four logic files have no DOM code and also load in Node for testing.
+The scripts are plain (not modules) so the page also works when opened from a file. Each one defines a single global. Every file but app.js has no DOM code and also loads in Node for testing.
+
+After changing any file the page loads, run `npm run build-sw`: it writes the new file hashes into `sw.js`, so installed copies pick up the new version. `npm test` fails until you do.
 
 See [Running tests](#running-tests) for the test suites.
 
@@ -92,7 +100,7 @@ npx playwright install chromium firefox
 | --- | --- |
 | `npm test` | Unit tests of the logic in Node, including a quick sample of round trips |
 | `npm run test:slow` | Round trips with random values over every unit pair |
-| `npm run test:browser` | Page tests in Chromium and Firefox, each from `file://` and from a local server |
+| `npm run test:browser` | Page tests in Chromium and Firefox over a local server; the tests about loading, the policy, storage and links also from `file://` |
 | `npm run serve` | The local server alone, at http://localhost:4173/unit-converter/ |
 
 The local server serves the site under `/unit-converter/` and rejects paths with the wrong letter case, as GitHub Pages does.
@@ -139,6 +147,23 @@ docker run --rm --ipc=host -v "${PWD}:/work" -v /work/node_modules -w /work mcr.
 - **Browser tests** in Chromium and in Firefox, from `file://` and from the local server, in the Playwright Docker image
 
 Each job has a 5-minute limit and each step its own limit. When a browser test fails, its trace and screenshot are uploaded as an artifact and kept for 14 days. `npm test` checks that the workflow's Playwright image matches the installed version.
+
+## Install and offline use
+
+Opened from https://xitas.github.io/unit-converter/ (or a local server), the app works offline after the first visit: a service worker keeps a copy of its own files, and only those. Nothing you type is ever cached or sent. Opened from a file on disk, there is no service worker; everything else works the same.
+
+**Installing:** where the browser offers it (Chrome and Edge on a computer or Android), an **Install app** button appears at the top right. You can also use the browser's own menu (Install, or Add to Home screen). On iPhone and iPad: tap **Share**, then **Add to Home Screen**. The installed app has shortcuts to Search units, Length and Temperature.
+
+**Updates:** when a new version is ready, the page says "A new version is available." with **Reload** and **Not now**. It never reloads by itself, and Reload keeps your current conversion.
+
+**Removing the app and its cache:**
+
+- Installed on a computer (Chrome or Edge): open the app, then the ⋮ menu, **Uninstall Unit Converter**. Or go to `chrome://apps` (or `edge://apps`), right-click it, **Remove**.
+- Android: long-press the icon, **Uninstall** (or drag it to Remove).
+- iPhone and iPad: long-press the icon, **Remove App**, **Delete from Home Screen**.
+- To clear the offline copy and settings in the browser: open the site, click the icon left of the address (or **Site settings**), **Delete data** or **Clear data**. In Firefox: Settings, Privacy & Security, Cookies and Site Data, **Manage Data**, then remove xitas.github.io. This also clears your favorites, recent pairs and settings (`unit-converter.settings` and `unit-converter.theme`).
+
+The cache is named `unit-converter.` and a version number. A new version deletes the old one when it takes over, and never touches other sites' or apps' data.
 
 ## How it works
 

@@ -84,7 +84,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 /* Theme switch: icon buttons with a tooltip on hover and keyboard focus */
+.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
 .theme { display: flex; gap: 4px; flex: none; }
+/* Install app keeps its place while hidden, so the header doesn't jump. */
+.install[hidden] { display: inline-flex !important; visibility: hidden; }
+.install { align-items: center; }
 .icon-btn {
   position: relative;
   width: 36px;
@@ -160,13 +164,23 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.search-list li { padding: 8px 10px; border-radius: 4px; cursor: pointer; }
-.search-list li .where { color: var(--muted); font-size: 12px; margin-left: 6px; }
-.search-list li.quick { font-family: var(--font-code); font-weight: 500; }
-.search-list li[aria-disabled="true"] { cursor: default; color: var(--fg); }
-/* The active option is inverted, like a selected item. */
-.search-list li.active { background: var(--accent); color: var(--accent-fg); }
-.search-list li.active .where { color: var(--accent-fg); }
+.search-row { display: flex; align-items: center; gap: 4px; border-radius: 4px; }
+.search-main { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
+.search-main .where { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.search-row.quick .search-main { font-family: var(--font-code); font-weight: 500; }
+.search-main[aria-disabled="true"] { cursor: default; }
+.search-side {
+  flex: none;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* The active cell is inverted, like a selected item. */
+.search-main.active, .search-side.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.search-main.active .where { color: var(--accent-fg); }
 
 /* Category chips: wrapped on wide screens, one scrolling row on phones */
 .cats-wrap { position: relative; }
@@ -185,6 +199,27 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .cats-wrap::after { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
 .cats-wrap.more-left::before, .cats-wrap.more-right::after { opacity: 1; }
 
+/* A new version is ready: a bar at the bottom, so nothing on the page moves. */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 12px 10px 16px;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
 /* What a share link had that was ignored, or a link to copy by hand */
 .link-note { margin: 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .link-note:empty { display: none; }
@@ -198,6 +233,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .pair-list button { height: 28px; padding: 0 10px; font-family: var(--font-code); font-size: 12px; }
 .link-btn { flex: none; height: 28px; padding: 0 8px; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .btn-plain { height: 32px; padding: 0 12px; }
+.undo-bar { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--fg); }
 .btn-plain[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
 /* Converter card */

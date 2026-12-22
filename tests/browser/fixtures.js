@@ -6,15 +6,21 @@ const base = require('@playwright/test');
 
 const test = base.test.extend({
   /* URLs the page tried to load from other sites. */
-  external: [async ({ context }, use) => {
+  external: [async ({ context, serviceWorkers }, use) => {
     const urls = [];
-    await context.route(/^https?:\/\//, (route) => {
-      const url = route.request().url();
-      const host = new URL(url).hostname;
-      if (host === '127.0.0.1' || host === 'localhost') return route.continue();
-      urls.push(url);
-      return route.abort();
-    });
+    const local = (url) => /^(127\.0\.0\.1|localhost)$/.test(new URL(url).hostname);
+    if (serviceWorkers === 'allow') {
+      // Intercepting requests would bypass the service worker, so tests that
+      // allow it only record outside requests (the page's policy blocks them).
+      context.on('request', (r) => { if (/^https?:/.test(r.url()) && !local(r.url())) urls.push(r.url()); });
+    } else {
+      await context.route(/^https?:\/\//, (route) => {
+        const url = route.request().url();
+        if (local(url)) return route.continue();
+        urls.push(url);
+        return route.abort();
+      });
+    }
     await use(urls);
   }, { auto: true }],
 

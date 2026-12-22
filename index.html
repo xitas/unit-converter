@@ -55,6 +55,24 @@
       };
     })();
   </script>
+  <meta name="theme-color" content="#f2f2f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
+  <script>
+    // The app manifest (installing, shortcuts) only over http and https:
+    // opened from disk (file://), the browser can't read it and would log
+    // an error.
+    if (/^https?:$/.test(location.protocol)) {
+      var manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.webmanifest';
+      document.head.appendChild(manifest);
+    }
+  </script>
+  <!-- app-icon: written by tools/make-icons.js -->
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <!-- /app-icon -->
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -64,6 +82,7 @@
         <h1>Unit Converter</h1>
         <p>Pick a measurement type, enter a value and read the result. Type in either box and the other updates.</p>
       </div>
+      <div class="top-actions">
       <div id="theme" class="theme" role="group" aria-label="Theme">
         <button type="button" class="icon-btn" data-choice="system" aria-label="System theme" aria-pressed="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -84,16 +103,21 @@
           <span class="tip" aria-hidden="true">Dark theme</span>
         </button>
       </div>
+      <!-- Shown where the browser offers installing (and on iPhone and iPad).
+           Its space is always kept, so the header never moves. -->
+      <button id="installApp" class="btn-plain install" type="button" hidden>Install app</button>
+      </div>
     </header>
+    <p id="installNote" class="link-note" role="status"></p>
 
     <p id="linkNote" class="link-note" role="status"></p>
 
     <!-- Find a unit in any category, or convert right here ("5 km to mi"). -->
     <div class="search">
       <label class="visually-hidden" for="search">Find a unit</label>
-      <input id="search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"
+      <input id="search" type="text" role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"
              autocomplete="off" spellcheck="false" placeholder="Find a unit, or try “5 km to mi”">
-      <ul id="searchList" class="search-list" role="listbox" aria-label="Units found" hidden></ul>
+      <div id="searchList" class="search-list" role="grid" aria-label="Units found" hidden></div>
     </div>
 
     <!-- On narrow screens the chips scroll sideways; the fades show there is more. -->
@@ -106,13 +130,16 @@
       <div id="favRow" class="pair-row" hidden>
         <h2 class="pair-title" id="favTitle">Favorites</h2>
         <ul id="favList" class="pair-list" aria-labelledby="favTitle"></ul>
+        <button id="clearFavorites" class="link-btn" type="button" aria-label="Clear favorites">Clear</button>
       </div>
       <div id="recentRow" class="pair-row" hidden>
         <h2 class="pair-title" id="recentTitle">Recent</h2>
         <ul id="recentList" class="pair-list" aria-labelledby="recentTitle"></ul>
-        <button id="clearRecent" class="link-btn" type="button">Clear</button>
+        <button id="clearRecent" class="link-btn" type="button" aria-label="Clear recent">Clear</button>
       </div>
     </section>
+    <!-- After Clear: a way back, instead of a confirmation box. -->
+    <p id="undoBar" class="undo-bar" hidden><span id="undoText" role="status"></span> <button id="undo" class="link-btn" type="button">Undo</button></p>
 
     <section class="converter" aria-label="Converter">
       <div class="side">
@@ -197,6 +224,13 @@
     </footer>
   </main>
 
+  <!-- A new version is ready: the user decides when to reload. -->
+  <div id="updateBar" class="update-bar" hidden>
+    <span id="updateText" role="status"></span>
+    <button id="updateReload" class="btn" type="button">Reload</button>
+    <button id="updateLater" class="btn-plain" type="button">Not now</button>
+  </div>
+
   <!-- Plain scripts, run in this order. Each exposes one global
        (Theme comes first, from the inline script in <head>):
        fraction.js Fraction    exact fractions (BigInt)
@@ -206,6 +240,7 @@
        search.js   Search      finding units by name, symbol and alias
        expression.js Expression reading math and mixed units
        link.js     Link        share links in the address hash
+       pwa.js      Pwa         offline use and installing: the decisions
        settings.js Settings    saving and loading settings
        app.js      App         page UI only (uses all of the above) -->
   <script src="assets/js/fraction.js" defer></script>
@@ -215,6 +250,7 @@
   <script src="assets/js/search.js" defer></script>
   <script src="assets/js/expression.js" defer></script>
   <script src="assets/js/link.js" defer></script>
+  <script src="assets/js/pwa.js" defer></script>
   <script src="assets/js/settings.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </body>

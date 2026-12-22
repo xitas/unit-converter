@@ -40,9 +40,25 @@ test('the star saves a favorite, recent pairs appear, and both switch in one cli
     await expect(recent).toHaveText(['km → mi', 'kg → oz', 'kg → lb']);
   } else test.info().annotations.push({ type: 'skipped part', description: RELOAD_REASON });
 
-  await app.getByRole('button', { name: 'Clear' }).click();
+  // Clear empties a list at once, and Undo brings it back.
+  await app.getByRole('button', { name: 'Clear recent' }).click();
   await expect(app.locator('#recentRow')).toBeHidden();
-  await expect(favs).toHaveText(['km → mi']);   // Clear empties Recent only
-  await star.click();
-  await expect(app.locator('#pairs')).toBeHidden();
+  await expect(favs).toHaveText(['km → mi']);
+  await expect(app.locator('#undoText')).toHaveText('Recent pairs cleared.');
+  await expect(app.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await app.keyboard.press('Enter');
+  await expect(recent).toHaveText(['km → mi', 'kg → oz', 'kg → lb']);
+  await expect(app.locator('#undoBar')).toBeHidden();
+  await expect(app.getByRole('button', { name: 'Clear recent' })).toBeFocused();
+
+  await app.locator('#categories button', { hasText: 'Mass' }).click();
+  await star.click();                            // a second favorite
+  await expect(favs).toHaveText(['km → mi', 'kg → lb']);
+  await app.getByRole('button', { name: 'Clear favorites' }).click();
+  await expect(app.locator('#favRow')).toBeHidden();
+  await expect(app.locator('#undoText')).toHaveText('Favorites cleared.');
+  expect(await app.evaluate(() => JSON.parse(localStorage.getItem('unit-converter.settings')).favorites)).toEqual([]);
+  await app.getByRole('button', { name: 'Undo' }).click();
+  await expect(favs).toHaveText(['km → mi', 'kg → lb']);
+  expect((await app.evaluate(() => JSON.parse(localStorage.getItem('unit-converter.settings')).favorites)).length).toBe(2);
 });
