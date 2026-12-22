@@ -55,6 +55,35 @@ var NumberText = (function () {
     return int + (frac ? '.' + frac : '');
   }
 
+  /* The nearest fraction with a denominator of 2, 4, 8, 16, 32 or 64 (the
+     nearest 1/64, reduced), for units people measure in fractions. Returns
+     { text, exact, off } where text is like "3 3/16" or "-1/2", exact
+     says whether it is the exact value, and off is the difference
+     (value − fraction) as a Fraction. Halves of 1/64 round away from zero. */
+  function nearestFraction(x, maxDenominator) {
+    const den = BigInt(maxDenominator || 64);
+    const scaled = x.mul(F(den));
+    const r = scaled.abs();
+    let n = r.n / r.d;
+    if ((r.n % r.d) * BigInt(2) >= r.d) n += BigInt(1);
+    if (scaled.sign() < 0) n = -n;
+    const approx = F(n, den);
+    const neg = approx.sign() < 0;
+    const a = approx.abs();
+    const whole = a.n / a.d;
+    const rest = a.sub(F(whole));
+    let text = rest.isZero() ? String(whole) : (whole ? whole + ' ' : '') + rest.n + '/' + rest.d;
+    if (neg) text = '-' + text;
+    return { text, exact: approx.eq(x), off: x.sub(approx) };
+  }
+
+  /* "= 3 3/16 in" when exact, else "≈ 3 3/16 in, off by 0.0002". */
+  function fractionNote(x, sym, decimal) {
+    const f = nearestFraction(x, 64);
+    if (f.exact) return '= ' + f.text + ' ' + sym;
+    return '\u2248 ' + f.text + ' ' + sym + ', off by ' + fmt(f.off.abs(), 2, decimal);
+  }
+
   /* The decimal separator of a language, such as 'en-US' or 'de-DE', from
      Intl.NumberFormat: ',' or '.'. Anything else (or an unknown language)
      gives '.'. */
@@ -142,7 +171,7 @@ var NumberText = (function () {
     return r.value !== undefined ? r.value : null;
   }
 
-  return { format: fmt, read, parse, decimalFor, STYLES };
+  return { format: fmt, read, parse, decimalFor, STYLES, nearestFraction, fractionNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = NumberText;

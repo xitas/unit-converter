@@ -389,6 +389,17 @@ var Units = (function () {
     for (const unit of c.units) unit.aliases = (ALIASES[c.id] && ALIASES[c.id][unit.id]) || [];
   }
 
+  /* Units people measure in fractions (3/16 in, 1/2 cup): the page can
+     show the nearest 1/64 for these. */
+  const FRACTIONS = {
+    length: ['in', 'ft', 'yd', 'mi'],
+    mass: ['oz', 'lb'],
+    volume: ['tsp', 'tbsp', 'floz', 'cup', 'pt', 'qt', 'gal', 'flozuk', 'ptuk', 'qtuk', 'galuk']
+  };
+  for (const c of categories) {
+    for (const unit of c.units) unit.fractions = !!(FRACTIONS[c.id] && FRACTIONS[c.id].includes(unit.id));
+  }
+
   return { categories, SOURCES, PI };
 })();
 

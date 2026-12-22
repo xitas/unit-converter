@@ -24,6 +24,8 @@ var App = (function () {
   const precSel = $('precision');
   const decimalSel = $('decimal');
   const styleSel = $('style');
+  const fractionsBox = $('fractions');
+  const extraEl = $('toExtra');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
   const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
@@ -96,7 +98,9 @@ var App = (function () {
 
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
-  const save = () => Settings.save({ cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value });
+  const save = () => Settings.save({
+    cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value, fractions: fractionsBox.checked
+  });
 
   /* ---------- Rendering ---------- */
   function renderCategories() {
@@ -189,8 +193,16 @@ var App = (function () {
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;
     copyBtn.disabled = vals.to === null;
+    extraEl.textContent = extra(u.to, vals.to);
     renderInfo(u);
     renderResults(u, vals);
+  }
+
+  /* The result again, as the nearest fraction for units people measure in
+     fractions ("≈ 3 3/16 in, off by 0.0002"), when that is switched on. */
+  function extra(unit, value) {
+    if (value === null || !fractionsBox.checked || !unit.fractions) return '';
+    return NumberText.fractionNote(value, unit.sym, decimal());
   }
 
   /* The note behind the ⓘ button: "1 ft = 0.3048 m exactly. Source: …". */
@@ -257,6 +269,7 @@ var App = (function () {
   toSel.addEventListener('change', update);
   precSel.addEventListener('change', () => { update(); save(); });
   styleSel.addEventListener('change', () => { update(); save(); });
+  fractionsBox.addEventListener('change', () => { update(); save(); });
   // Typed text is read again with the new separator.
   decimalSel.addEventListener('change', () => {
     if (source.text !== null) typed(source.side, source.text);
@@ -323,6 +336,7 @@ var App = (function () {
   precSel.value = saved.prec;
   decimalSel.value = saved.decimal;
   styleSel.value = saved.style;
+  fractionsBox.checked = saved.fractions;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();

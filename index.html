@@ -113,8 +113,9 @@
 
       <div class="side">
         <label class="label" for="toValue">To</label>
-        <input id="toValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="toError">
+        <input id="toValue" class="value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="toError toExtra">
         <p id="toError" class="error" aria-live="polite"></p>
+        <p id="toExtra" class="extra" aria-live="polite"></p>
         <div class="unit-row">
           <select id="toUnit" class="unit" aria-label="To unit"></select>
           <button id="toInfo" class="info-btn" type="button" aria-expanded="false" aria-controls="toNote" aria-label="About this unit">
@@ -151,6 +152,7 @@
             <option value="engineering">Engineering</option>
           </select>
         </label>
+        <label class="check" for="fractions"><input id="fractions" type="checkbox"> Show fractions</label>
         <button id="copy" class="btn" type="button">Copy result</button>
       </div>
     </div>

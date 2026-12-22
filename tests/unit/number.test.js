@@ -309,3 +309,31 @@ test('number styles: auto, plain, scientific and engineering', () => {
   assert.equal(format(q('12345'), 6, ',', 'engineering'), '12,345e+3');
   assert.equal(format(q('12345'), 6, '.', 'unknown'), format(q('12345'), 6), 'an unknown style is auto');
 });
+
+/* ---------- Fractions ---------- */
+
+test('nearest fraction: the nearest 1/64, reduced, with how far off it is', () => {
+  const q = Fraction.parse;
+  const f = (v) => NumberText.nearestFraction(q(v));
+  assert.deepEqual([f('3.1875').text, f('3.1875').exact], ['3 3/16', true]);
+  assert.deepEqual([f('0.5').text, f('0.25').text, f('0.125').text, f('1/64').text], ['1/2', '1/4', '1/8', '1/64']);
+  assert.equal(f('12').text, '12');
+  assert.equal(f('-1.25').text, '-1 1/4');
+  assert.equal(f('3.1877').text, '3 3/16');
+  assert.ok(f('3.1877').off.eq(q('0.0002')));
+  assert.equal(f('1/3').text, '21/64');
+  assert.ok(f('1/3').off.eq(q('1/3').sub(q('21/64'))));
+  // An exact half of 1/64 rounds away from zero.
+  assert.equal(f('1/128').text, '1/64');
+  assert.equal(f('-1/128').text, '-1/64');
+  assert.equal(f('1/256').text, '0');
+  assert.equal(f('63/64').text, '63/64');
+  assert.equal(f('0.999').text, '1');
+});
+
+test('fraction note: "=" when exact, "≈ … off by …" when not', () => {
+  const q = Fraction.parse;
+  assert.equal(NumberText.fractionNote(q('3.1875'), 'in'), '= 3 3/16 in');
+  assert.equal(NumberText.fractionNote(q('3.1877'), 'in'), '≈ 3 3/16 in, off by 0.0002');
+  assert.equal(NumberText.fractionNote(q('0.33'), 'US cup', ','), '≈ 21/64 US cup, off by 0,0019');
+});

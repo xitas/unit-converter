@@ -316,3 +316,10 @@ test('only L/100 km is reciprocal', () => {
   const reciprocal = Units.categories.flatMap((c) => c.units).filter((u) => u.reciprocal).map((u) => u.id);
   assert.deepEqual(reciprocal, ['l100km']);
 });
+
+test('fractions are offered for inches, cups and similar units only', () => {
+  const offered = Units.categories.flatMap((c) => c.units.filter((u) => u.fractions).map((u) => c.id + ':' + u.id));
+  assert.deepEqual(offered, ['length:in', 'length:ft', 'length:yd', 'length:mi', 'mass:oz', 'mass:lb',
+    'volume:tsp', 'volume:tbsp', 'volume:floz', 'volume:cup', 'volume:pt', 'volume:qt', 'volume:gal',
+    'volume:flozuk', 'volume:ptuk', 'volume:qtuk', 'volume:galuk']);
+});

@@ -13,7 +13,7 @@ var Settings = (function () {
   const PRECISIONS = ['4', '6', '8', '10'];
   const DECIMALS = ['auto', 'period', 'comma'];
   const STYLES = ['auto', 'plain', 'scientific', 'engineering'];
-  const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto' };
+  const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false };
 
   const units = typeof Units !== 'undefined' ? Units : require('./units.js');
   const categoryIds = units.categories.map((c) => c.id);
@@ -25,7 +25,8 @@ var Settings = (function () {
       cat: categoryIds.includes(s.cat) ? s.cat : DEFAULTS.cat,
       prec: PRECISIONS.includes(String(s.prec)) ? String(s.prec) : DEFAULTS.prec,
       decimal: DECIMALS.includes(s.decimal) ? s.decimal : DEFAULTS.decimal,
-      style: STYLES.includes(s.style) ? s.style : DEFAULTS.style
+      style: STYLES.includes(s.style) ? s.style : DEFAULTS.style,
+      fractions: s.fractions === true
     };
   }
 
