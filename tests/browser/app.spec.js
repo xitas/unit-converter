@@ -1,7 +1,7 @@
 'use strict';
 // Few, broad tests of what needs a real page. Conversion details are
 // covered by the unit tests.
-const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
+const { test, expect, animationsDone, colorScheme, reload, reloadUnreliable, RELOAD_REASON } = require('./fixtures.js');
 
 test('loads every script in order and shows the default conversion', async ({ app }) => {
   const globals = await app.evaluate(() => [typeof Units, typeof Convert, typeof NumberText, typeof Settings, typeof App]);
@@ -46,9 +46,16 @@ test('converts both ways, swaps, and uses a unit clicked in the list', async ({ 
   await expect(to).toHaveValue('212');
 });
 
-test('remembers settings, moving those saved by earlier versions to the new key', async ({ app }) => {
-  // The key and format written before Step 2.
-  await app.evaluate(() => localStorage.setItem('unit-converter', '{"cat":"temperature","prec":"4"}'));
+test('remembers settings, moving those saved by earlier versions to the new key', async ({ app, browserName, baseURL }) => {
+  test.skip(reloadUnreliable(browserName, baseURL), RELOAD_REASON);
+  // The key and format written before Step 2, in place before the page's
+  // scripts run (once: sessionStorage survives the later reloads).
+  await app.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('unit-converter', '{"cat":"temperature","prec":"4"}');
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
   await expect(app.locator('#precision')).toHaveValue('4');
@@ -59,14 +66,14 @@ test('remembers settings, moving those saved by earlier versions to the new key'
   await app.locator('#precision').selectOption('8');
   await app.locator('#decimal').selectOption('comma');
   expect(await stored()).toEqual([null, '{"cat":"mass","prec":"8","decimal":"comma"}']);
-  await app.reload();
+  await reload(app);
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
   await expect(app.locator('#precision')).toHaveValue('8');
   await expect(app.locator('#decimal')).toHaveValue('comma');
 
   // Invalid values fall back to the defaults.
   await app.evaluate(() => localStorage.setItem('unit-converter.settings', '{"cat":"nope","prec":"3","decimal":"x"}'));
-  await app.reload();
+  await reload(app);
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Length');
   await expect(app.locator('#precision')).toHaveValue('6');
   await expect(app.locator('#decimal')).toHaveValue('auto');

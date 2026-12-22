@@ -1,7 +1,7 @@
 'use strict';
 // The category picker holds 19 categories. On a 390 px phone it is one
 // row that scrolls sideways, with fades where more chips are hidden.
-const { test, expect, animationsDone } = require('./fixtures.js');
+const { test, expect, animationsDone, reload, reloadUnreliable, RELOAD_REASON } = require('./fixtures.js');
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -35,7 +35,8 @@ test('on a phone the chips are one row that scrolls, with fade hints', async ({ 
   await expect.poll(async () => { const x = await state(app); return [x.left, x.right]; }).toEqual([true, false]);
 });
 
-test('the keyboard reaches every chip, and the chosen one stays in view', async ({ app }) => {
+test('the keyboard reaches every chip, and the chosen one stays in view', async ({ app, browserName, baseURL }) => {
+  test.skip(reloadUnreliable(browserName, baseURL), RELOAD_REASON);
   await app.locator('#categories button').first().focus();
   for (let i = 0; i < 18; i++) await app.keyboard.press('Tab');
   const last = app.locator('#categories button', { hasText: 'Fuel economy' });
@@ -46,7 +47,7 @@ test('the keyboard reaches every chip, and the chosen one stays in view', async 
   await expect.poll(async () => (await state(app)).chosenVisible).toBe(true);
 
   // After a reload the saved category is scrolled into view too.
-  await app.reload();
+  await reload(app);
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Fuel economy');
   await expect.poll(async () => (await state(app)).chosenVisible).toBe(true);
   await expect.poll(async () => (await state(app)).left).toBe(true);

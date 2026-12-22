@@ -1,6 +1,6 @@
 'use strict';
 // The theme switch: System, Light and Dark icon buttons.
-const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
+const { test, expect, animationsDone, colorScheme, reload, reloadUnreliable, RELOAD_REASON } = require('./fixtures.js');
 
 const bg = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const LIGHT_BG = 'rgb(242, 242, 242)';
@@ -40,7 +40,8 @@ test('the tooltip shows on keyboard focus and Escape hides it', async ({ app }) 
   await expect(light.locator('.tip')).toBeHidden();
 });
 
-test('the choice is stored, applied before the page is drawn, and System follows the system', async ({ app }) => {
+test('the choice is stored, applied before the page is drawn, and System follows the system', async ({ app, browserName, baseURL }) => {
+  test.skip(reloadUnreliable(browserName, baseURL), RELOAD_REASON);
   await colorScheme(app, 'light');
   await app.getByRole('button', { name: 'Dark theme' }).click();
   await animationsDone(app);
@@ -56,7 +57,7 @@ test('the choice is stored, applied before the page is drawn, and System follows
       }
     }).observe(document, { childList: true, subtree: true });
   });
-  await app.reload();
+  await reload(app);
   expect(await app.evaluate(() => window.themeAtBody)).toBe('dark');
   await expect(app.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
 

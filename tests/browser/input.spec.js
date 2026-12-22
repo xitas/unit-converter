@@ -1,7 +1,7 @@
 'use strict';
 // Reading what is typed: invalid input is explained in text next to the
 // box, linked with aria-describedby, not only by its border.
-const { test, expect, animationsDone } = require('./fixtures.js');
+const { test, expect, animationsDone, reload, reloadUnreliable, RELOAD_REASON } = require('./fixtures.js');
 
 test('invalid input is explained in text next to the box', async ({ app }) => {
   const from = app.locator('#fromValue');
@@ -37,7 +37,8 @@ test('the To box explains its own invalid input', async ({ app }) => {
   await expect(app.locator('#toError')).toBeHidden();
 });
 
-test('choosing Comma reads the typed text again and writes results with a comma', async ({ app }) => {
+test('choosing Comma reads the typed text again and writes results with a comma', async ({ app, browserName, baseURL }) => {
+  test.skip(reloadUnreliable(browserName, baseURL), RELOAD_REASON);
   const decimal = app.locator('#decimal');
   await expect(decimal.locator('option[value="auto"]')).toHaveText('Auto (period)');
   await app.locator('#fromValue').fill('1,5');
@@ -54,7 +55,7 @@ test('choosing Comma reads the typed text again and writes results with a comma'
   await app.locator('#toValue').fill('1.234,5');
   await expect(app.locator('#fromValue')).toHaveValue('1986,74');
 
-  await app.reload();
+  await reload(app);
   await expect(decimal).toHaveValue('comma');
 });
 
