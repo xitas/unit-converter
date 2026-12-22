@@ -76,3 +76,21 @@ test('find searches every category, best match first', () => {
   assert.equal(Search.find('m').length, 8);
   assert.equal(Search.find('m', 3).length, 3);
 });
+
+test('a name shared by US and UK units (or two kinds) lists both, next to each other, labelled', () => {
+  const pairs = [
+    ['gallon', 'volume:gal', 'volume:galuk'], ['pint', 'volume:pt', 'volume:ptuk'], ['quart', 'volume:qt', 'volume:qtuk'],
+    ['fluid ounce', 'volume:floz', 'volume:flozuk'], ['fl oz', 'volume:floz', 'volume:flozuk'], ['ton', 'mass:tonus', 'mass:tonuk'],
+    ['gallon per minute', 'flow:gpm', 'flow:gpmuk'], ['mile per gallon', 'fuel:mpg', 'fuel:mpguk'],
+    ['calorie', 'energy:cal', 'energy:calit'], ['horsepower', 'power:hp', 'power:ps']
+  ];
+  for (const [query, a, b] of pairs) {
+    const found = ids(Search.find(query));
+    const i = found.indexOf(a);
+    assert.ok(i >= 0 && i < 2, query + ': ' + a + ' near the top of ' + found.join(', '));
+    assert.equal(found[i + 1], b, query + ': ' + b + ' right after ' + a);
+    const [ua, ub] = Search.find(query).slice(i, i + 2).map((r) => r.unit.name);
+    assert.notEqual(ua, ub);
+    assert.match(ua + ' ' + ub, /\(US|\(UK|thermochemical|international|mechanical|metric/);
+  }
+});
