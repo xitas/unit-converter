@@ -135,6 +135,7 @@ var Units = (function () {
         u('km2', 'Square kilometer', 'km²', q('1e6'), src('1 km² = 1 000 000 m²', SI)),
         u('in2', 'Square inch', 'in²', IN.pow(2), src('1 in² = (0.0254 m)² = 6.4516 cm²', SP811)),
         u('ft2', 'Square foot', 'ft²', FT.pow(2), src('1 ft² = (0.3048 m)² = 0.092 903 04 m²', SP811)),
+        u('yd2', 'Square yard', 'yd²', q('0.9144').pow(2), src('1 yd² = (0.9144 m)² = 0.836 127 36 m²', SP811)),
         u('ac', 'Acre', 'ac', FT.pow(2).mul(F(43560)), src('1 acre = 43 560 ft² = 4046.856 422 4 m²', SP811)),
         u('mi2', 'Square mile', 'mi²', MI.pow(2), src('1 mi² = (1609.344 m)² = 2.589 988 110 336 km²', SP811))
       ]
@@ -152,14 +153,20 @@ var Units = (function () {
     {
       id: 'time', label: 'Time', from: 'h', to: 'min', // base: second
       units: [
+        u('nsec', 'Nanosecond', 'ns', q('1e-9'), src('1 ns = 0.000000001 s', SI)),
+        u('usec', 'Microsecond', 'µs', q('1e-6'), src('1 µs = 0.000001 s', SI)),
         u('msec', 'Millisecond', 'ms', q('0.001'), src('1 ms = 0.001 s', SI)),
         u('s', 'Second', 's', F(1), src('The SI base unit of time', SI)),
         u('min', 'Minute', 'min', F(60), src('1 min = 60 s', SI)),
         u('h', 'Hour', 'h', F(3600), src('1 h = 60 min = 3600 s', SI)),
         u('d', 'Day', 'd', F(86400), src('1 d = 24 h = 86 400 s', SI)),
         u('wk', 'Week', 'wk', F(604800), src('1 wk = 7 d = 604 800 s', ISO8601)),
+        u('mo', 'Month (average)', 'mo', q('30.436875').mul(F(86400)), src('1 mo = 30.436 875 d = 2 629 746 s', ISO8601,
+          { note: 'An average month: 365.2425 days (the average Gregorian calendar year) ÷ 12. Calendar months have 28 to 31 days.' })),
         u('yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400)), src('1 yr = 365.25 d (Julian year)', IAU,
-          { note: 'The Julian year used in astronomy. A common calendar year has 365 days.' }))
+          { note: 'The Julian year used in astronomy. A common calendar year has 365 days.' })),
+        u('dec', 'Decade', 'dec', q('3652.5').mul(F(86400)), src('1 decade = 10 yr = 3652.5 d = 315 576 000 s', IAU,
+          { note: 'Ten years of 365.25 days.' }))
       ]
     },
     {

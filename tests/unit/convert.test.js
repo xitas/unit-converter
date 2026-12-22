@@ -158,3 +158,13 @@ test('known values: volume, with US and UK units kept apart', () => {
   assert.ok(conv('1', 'volume', 'galuk', 'gal').eq(q('4.54609').div(q('3.785411784'))));
   assert.equal(conv('1', 'volume', 'galuk', 'gal').toNumber().toFixed(5), '1.20095');
 });
+
+test('known values: area and time', () => {
+  is('1', 'area', 'yd2', 'ft2', '9');
+  is('4840', 'area', 'yd2', 'ac', '1');
+  is('1', 'time', 'mo', 'd', '30.436875');
+  is('12', 'time', 'mo', 'd', '365.2425');
+  is('1', 'time', 'dec', 'yr', '10');
+  is('1', 'time', 'usec', 'nsec', '1000');
+  is('1', 'time', 's', 'nsec', '1000000000');
+});

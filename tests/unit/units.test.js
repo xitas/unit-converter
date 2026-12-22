@@ -85,6 +85,7 @@ const TABLE = {
     ['km2', 'Square kilometer', 'km²', F(1000000)],
     ['in2', 'Square inch', 'in²', INCH.pow(2)],
     ['ft2', 'Square foot', 'ft²', FOOT.pow(2)],
+    ['yd2', 'Square yard', 'yd²', FOOT.mul(F(3)).pow(2)],
     ['ac', 'Acre', 'ac', FOOT.pow(2).mul(F(43560))],
     ['mi2', 'Square mile', 'mi²', MILE.pow(2)]] },
   speed: { base: 'ms', from: 'kmh', to: 'mph', units: [
@@ -94,13 +95,17 @@ const TABLE = {
     ['kn', 'Knot', 'kn', F(1852).div(F(3600))],
     ['fts', 'Foot per second', 'ft/s', FOOT]] },
   time: { base: 's', from: 'h', to: 'min', units: [
+    ['nsec', 'Nanosecond', 'ns', F(10).pow(-9)],
+    ['usec', 'Microsecond', 'µs', F(10).pow(-6)],
     ['msec', 'Millisecond', 'ms', q('0.001')],
     ['s', 'Second', 's', F(1)],
     ['min', 'Minute', 'min', F(60)],
     ['h', 'Hour', 'h', F(3600)],
     ['d', 'Day', 'd', F(86400)],
     ['wk', 'Week', 'wk', F(7 * 86400)],
-    ['yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400))]] },
+    ['mo', 'Month (average)', 'mo', q('365.2425').div(F(12)).mul(F(86400))], // Gregorian year ÷ 12
+    ['yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400))],
+    ['dec', 'Decade', 'dec', q('365.25').mul(F(10)).mul(F(86400))]] },
   data: { base: 'b', from: 'gb', to: 'mb', units: [
     ['bit', 'Bit', 'bit', F(1, 8)],
     ['b', 'Byte', 'B', F(1)],
