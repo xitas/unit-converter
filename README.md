@@ -92,7 +92,7 @@ npx playwright install chromium firefox
 | --- | --- |
 | `npm test` | Unit tests of the logic in Node, including a quick sample of round trips |
 | `npm run test:slow` | Round trips with random values over every unit pair |
-| `npm run test:browser` | Page tests in Chromium and Firefox, each from `file://` and from a local server |
+| `npm run test:browser` | Page tests in Chromium and Firefox over a local server; the tests about loading, the policy, storage and links also from `file://` |
 | `npm run serve` | The local server alone, at http://localhost:4173/unit-converter/ |
 
 The local server serves the site under `/unit-converter/` and rejects paths with the wrong letter case, as GitHub Pages does.
