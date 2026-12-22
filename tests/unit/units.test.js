@@ -171,3 +171,37 @@ test('the temperature formulas give the same results as the conversion', () => {
     }
   }
 });
+
+test('every unit has a source: a definition, where it comes from, and whether it is exact', () => {
+  assert.ok(Array.isArray(Units.SOURCES) && Units.SOURCES.length > 0);
+  for (const c of Units.categories) {
+    for (const u of c.units) {
+      const s = u.source;
+      assert.ok(s, u.id + ' has no source');
+      assert.equal(typeof s.def, 'string', u.id);
+      assert.ok(s.def.length > 5, u.id + ' definition');
+      assert.ok(Units.SOURCES.includes(s.ref), u.id + ': unknown source ' + s.ref);
+      assert.equal(typeof s.exact, 'boolean', u.id);
+      if (s.note !== undefined) assert.equal(typeof s.note, 'string', u.id);
+    }
+  }
+});
+
+test('a definition written as "1 sym = number base" matches the stored fraction', () => {
+  // Where the definition ends in a plain decimal of the base unit, read it
+  // and compare: the text shown to people must agree with the data.
+  const BASE = { length: 'm', mass: 'kg', volume: 'L', area: 'm²', speed: 'm/s', time: 's', data: 'B', energy: 'J', pressure: 'Pa' };
+  let checked = 0;
+  for (const c of Units.categories) {
+    const base = BASE[c.id];
+    if (!base) continue;
+    for (const u of c.units) {
+      const m = u.source.def.match(new RegExp('= ([0-9][0-9 .]*) ' + base.replace('/', '\\/') + '$'));
+      if (!m || !u.source.exact) continue;
+      const stated = q(m[1].replace(/ /g, ''));
+      assert.ok(u.f.eq(stated), u.id + ': "' + u.source.def + '" but the stored factor is ' + u.f);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 20, checked + ' checked');
+});

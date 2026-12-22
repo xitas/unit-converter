@@ -4,55 +4,80 @@
 
    Every category converts through a base unit. Every unit has an exact
    factor `f`, a Fraction: how many base units one of it equals.
-   Temperatures also have an exact `offset`: base = v × f + offset. */
+   Temperatures also have an exact `offset`: base = v × f + offset.
+
+   Every unit has a `source`: its definition (`def`), where it comes from
+   (`ref`), whether the stored fraction is exact by definition (`exact`),
+   and sometimes a short explanation (`note`). */
 var Units = (function () {
   'use strict';
 
   const F = typeof Fraction !== 'undefined' ? Fraction : require('./fraction.js');
   const q = F.parse; // exact decimal text: q('0.3048') is 381/1250
-  const lin = (id, name, sym, f) => ({ id, name, sym, f: typeof f === 'string' ? q(f) : f });
 
-  const CATEGORIES = [
+  /* ---------- Sources ---------- */
+  const SI = 'SI Brochure (BIPM, 9th edition, 2019)';
+  const SP811 = 'NIST SP 811 (2008), Appendix B';
+  const HB44 = 'NIST Handbook 44 (2024), Appendix C';
+  const IEC = 'IEC 80000-13:2008';
+  const UK = 'UK Weights and Measures Act 1985, Schedule 1';
+  const IAU = 'IAU 2012 Resolution B2 and IAU Style Manual';
+  const ISO8601 = 'ISO 8601-1:2019';
+  const SOURCES = [SI, SP811, HB44, IEC, UK, IAU, ISO8601];
+
+  const src = (def, ref, extra) => Object.assign({ def, ref, exact: true }, extra);
+  const u = (id, name, sym, f, source, extra) => Object.assign({ id, name, sym, f, source }, extra);
+
+  /* ---------- Exact constants used in several definitions ---------- */
+  const IN = q('0.0254');          // m, international inch
+  const FT = q('0.3048');          // m, international foot
+  const MI = q('1609.344');        // m, international mile
+  const LB = q('0.45359237');      // kg, international pound
+  const GN = q('9.80665');         // m/s², standard gravity
+  const GAL_US = q('3.785411784'); // L, 231 in³
+  const HG = q('13595.1');         // kg/m³, conventional density of mercury
+
+  const categories = [
     {
       id: 'length', label: 'Length', from: 'km', to: 'mi', // base: meter
       units: [
-        lin('mm', 'Millimeter', 'mm', '0.001'),
-        lin('cm', 'Centimeter', 'cm', '0.01'),
-        lin('m', 'Meter', 'm', '1'),
-        lin('km', 'Kilometer', 'km', '1000'),
-        lin('in', 'Inch', 'in', '0.0254'),
-        lin('ft', 'Foot', 'ft', '0.3048'),
-        lin('yd', 'Yard', 'yd', '0.9144'),
-        lin('mi', 'Mile', 'mi', '1609.344'),
-        lin('nmi', 'Nautical mile', 'nmi', '1852')
+        u('mm', 'Millimeter', 'mm', q('0.001'), src('1 mm = 0.001 m', SI)),
+        u('cm', 'Centimeter', 'cm', q('0.01'), src('1 cm = 0.01 m', SI)),
+        u('m', 'Meter', 'm', F(1), src('The SI base unit of length', SI)),
+        u('km', 'Kilometer', 'km', F(1000), src('1 km = 1000 m', SI)),
+        u('in', 'Inch', 'in', IN, src('1 in = 0.0254 m', SP811)),
+        u('ft', 'Foot', 'ft', FT, src('1 ft = 0.3048 m', SP811)),
+        u('yd', 'Yard', 'yd', q('0.9144'), src('1 yd = 0.9144 m', SP811)),
+        u('mi', 'Mile', 'mi', MI, src('1 mi = 1609.344 m', SP811)),
+        u('nmi', 'Nautical mile', 'nmi', F(1852), src('1 nmi = 1852 m', SP811))
       ]
     },
     {
       id: 'mass', label: 'Mass', from: 'kg', to: 'lb', // base: kilogram
       units: [
-        lin('mg', 'Milligram', 'mg', '1e-6'),
-        lin('g', 'Gram', 'g', '0.001'),
-        lin('kg', 'Kilogram', 'kg', '1'),
-        lin('t', 'Metric tonne', 't', '1000'),
-        lin('oz', 'Ounce', 'oz', '0.028349523125'),
-        lin('lb', 'Pound', 'lb', '0.45359237'),
-        lin('st', 'Stone', 'st', '6.35029318')
+        u('mg', 'Milligram', 'mg', q('1e-6'), src('1 mg = 0.000001 kg', SI)),
+        u('g', 'Gram', 'g', q('0.001'), src('1 g = 0.001 kg', SI)),
+        u('kg', 'Kilogram', 'kg', F(1), src('The SI base unit of mass', SI)),
+        u('t', 'Metric tonne', 't', F(1000), src('1 t = 1000 kg', SI)),
+        u('oz', 'Ounce', 'oz', LB.div(F(16)), src('1 oz = 1/16 lb = 28.349 523 125 g', SP811)),
+        u('lb', 'Pound', 'lb', LB, src('1 lb = 0.453 592 37 kg', SP811)),
+        u('st', 'Stone', 'st', LB.mul(F(14)), src('1 st = 14 lb = 6.350 293 18 kg', UK))
       ]
     },
     {
       id: 'temperature', label: 'Temperature', from: 'c', to: 'f', // base: kelvin
       units: [
-        // `zero` is absolute zero in the unit's own scale. SI Brochure (2019),
-        // 2.3.1: t/°C = T/K − 273.15. NIST SP 811, B.9: t/°F = 1.8 t/°C + 32,
-        // so 0 K = −273.15 °C = −459.67 °F, exactly.
-        // Kelvin = °C + 273.15, and = (°F + 459.67) × 5/9: multiply, then add.
-        Object.assign(lin('c', 'Celsius', '°C', '1'), { offset: q('273.15'), zero: q('-273.15') }),
-        Object.assign(lin('f', 'Fahrenheit', '°F', F(5, 9)), { offset: q('459.67').mul(F(5, 9)), zero: q('-459.67') }),
-        Object.assign(lin('k', 'Kelvin', 'K', '1'), { zero: F(0) })
+        // `zero` is absolute zero in the unit's own scale. Kelvin = °C +
+        // 273.15, and = (°F + 459.67) × 5/9: multiply, then add.
+        u('c', 'Celsius', '°C', F(1), src('t/°C = T/K − 273.15', SI),
+          { offset: q('273.15'), zero: q('-273.15') }),
+        u('f', 'Fahrenheit', '°F', F(5, 9), src('t/°F = 1.8 × t/°C + 32, so T/K = (t/°F + 459.67) × 5/9', SP811),
+          { offset: q('459.67').mul(F(5, 9)), zero: q('-459.67') }),
+        u('k', 'Kelvin', 'K', F(1), src('The SI base unit of temperature; 0 K is absolute zero', SI),
+          { zero: F(0) })
       ],
       // The scales have different zero points, so "1 °C = 33.8 °F" would
-      // mislead: the formula line shows these instead (from the
-      // definitions above).
+      // mislead: the formula line shows these instead.
       formulas: {
         'c>f': '°F = °C × 9/5 + 32',
         'f>c': '°C = (°F − 32) × 5/9',
@@ -65,94 +90,99 @@ var Units = (function () {
     {
       id: 'volume', label: 'Volume', from: 'l', to: 'gal', // base: liter
       units: [
-        lin('ml', 'Milliliter', 'mL', '0.001'),
-        lin('l', 'Liter', 'L', '1'),
-        lin('m3', 'Cubic meter', 'm³', '1000'),
-        lin('tsp', 'Teaspoon (US)', 'tsp', '0.00492892159375'),
-        lin('tbsp', 'Tablespoon (US)', 'tbsp', '0.01478676478125'),
-        lin('floz', 'Fluid ounce (US)', 'fl oz', '0.0295735295625'),
-        lin('cup', 'Cup (US)', 'cup', '0.2365882365'),
-        lin('pt', 'Pint (US)', 'pt', '0.473176473'),
-        lin('qt', 'Quart (US)', 'qt', '0.946352946'),
-        lin('gal', 'Gallon (US)', 'gal', '3.785411784')
+        u('ml', 'Milliliter', 'mL', q('0.001'), src('1 mL = 0.001 L', SI)),
+        u('l', 'Liter', 'L', F(1), src('1 L = 1 dm³ = 0.001 m³', SI)),
+        u('m3', 'Cubic meter', 'm³', F(1000), src('1 m³ = 1000 L', SI)),
+        u('tsp', 'Teaspoon (US)', 'tsp', GAL_US.div(F(768)), src('1 tsp = 1/3 tbsp = 4.928 921 593 75 mL', HB44)),
+        u('tbsp', 'Tablespoon (US)', 'tbsp', GAL_US.div(F(256)), src('1 tbsp = 1/2 fl oz = 14.786 764 781 25 mL', HB44)),
+        u('floz', 'Fluid ounce (US)', 'fl oz', GAL_US.div(F(128)), src('1 fl oz = 1/128 gal = 29.573 529 562 5 mL', HB44)),
+        u('cup', 'Cup (US)', 'cup', GAL_US.div(F(16)), src('1 cup = 8 fl oz = 236.588 236 5 mL', HB44)),
+        u('pt', 'Pint (US)', 'pt', GAL_US.div(F(8)), src('1 pt = 1/8 gal = 473.176 473 mL', HB44)),
+        u('qt', 'Quart (US)', 'qt', GAL_US.div(F(4)), src('1 qt = 1/4 gal = 0.946 352 946 L', HB44)),
+        u('gal', 'Gallon (US)', 'gal', GAL_US, src('1 gal = 231 in³ = 3.785 411 784 L', HB44))
       ]
     },
     {
       id: 'area', label: 'Area', from: 'm2', to: 'ft2', // base: square meter
       units: [
-        lin('mm2', 'Square millimeter', 'mm²', '1e-6'),
-        lin('cm2', 'Square centimeter', 'cm²', '1e-4'),
-        lin('m2', 'Square meter', 'm²', '1'),
-        lin('ha', 'Hectare', 'ha', '10000'),
-        lin('km2', 'Square kilometer', 'km²', '1e6'),
-        lin('in2', 'Square inch', 'in²', '0.00064516'),
-        lin('ft2', 'Square foot', 'ft²', '0.09290304'),
-        lin('ac', 'Acre', 'ac', '4046.8564224'),
-        lin('mi2', 'Square mile', 'mi²', '2589988.110336')
+        u('mm2', 'Square millimeter', 'mm²', q('1e-6'), src('1 mm² = 0.000001 m²', SI)),
+        u('cm2', 'Square centimeter', 'cm²', q('1e-4'), src('1 cm² = 0.0001 m²', SI)),
+        u('m2', 'Square meter', 'm²', F(1), src('The SI unit of area', SI)),
+        u('ha', 'Hectare', 'ha', F(10000), src('1 ha = 10 000 m²', SI)),
+        u('km2', 'Square kilometer', 'km²', q('1e6'), src('1 km² = 1 000 000 m²', SI)),
+        u('in2', 'Square inch', 'in²', IN.pow(2), src('1 in² = (0.0254 m)² = 6.4516 cm²', SP811)),
+        u('ft2', 'Square foot', 'ft²', FT.pow(2), src('1 ft² = (0.3048 m)² = 0.092 903 04 m²', SP811)),
+        u('ac', 'Acre', 'ac', FT.pow(2).mul(F(43560)), src('1 acre = 43 560 ft² = 4046.856 422 4 m²', SP811)),
+        u('mi2', 'Square mile', 'mi²', MI.pow(2), src('1 mi² = (1609.344 m)² = 2.589 988 110 336 km²', SP811))
       ]
     },
     {
       id: 'speed', label: 'Speed', from: 'kmh', to: 'mph', // base: meter per second
       units: [
-        lin('ms', 'Meter per second', 'm/s', '1'),
-        lin('kmh', 'Kilometer per hour', 'km/h', F(1000, 3600)),
-        lin('mph', 'Mile per hour', 'mph', '0.44704'),
-        lin('kn', 'Knot', 'kn', F(1852, 3600)),
-        lin('fts', 'Foot per second', 'ft/s', '0.3048')
+        u('ms', 'Meter per second', 'm/s', F(1), src('The SI unit of speed', SI)),
+        u('kmh', 'Kilometer per hour', 'km/h', F(1000, 3600), src('1 km/h = 1000 m ÷ 3600 s', SI)),
+        u('mph', 'Mile per hour', 'mph', MI.div(F(3600)), src('1 mph = 1609.344 m ÷ 3600 s = 0.447 04 m/s', SP811)),
+        u('kn', 'Knot', 'kn', F(1852, 3600), src('1 kn = 1 nmi per hour = 1852 m ÷ 3600 s', SP811)),
+        u('fts', 'Foot per second', 'ft/s', FT, src('1 ft/s = 0.3048 m/s', SP811))
       ]
     },
     {
       id: 'time', label: 'Time', from: 'h', to: 'min', // base: second
       units: [
-        lin('msec', 'Millisecond', 'ms', '0.001'),
-        lin('s', 'Second', 's', '1'),
-        lin('min', 'Minute', 'min', '60'),
-        lin('h', 'Hour', 'h', '3600'),
-        lin('d', 'Day', 'd', '86400'),
-        lin('wk', 'Week', 'wk', '604800'),
-        lin('yr', 'Year (365.25 days)', 'yr', '31557600')
+        u('msec', 'Millisecond', 'ms', q('0.001'), src('1 ms = 0.001 s', SI)),
+        u('s', 'Second', 's', F(1), src('The SI base unit of time', SI)),
+        u('min', 'Minute', 'min', F(60), src('1 min = 60 s', SI)),
+        u('h', 'Hour', 'h', F(3600), src('1 h = 60 min = 3600 s', SI)),
+        u('d', 'Day', 'd', F(86400), src('1 d = 24 h = 86 400 s', SI)),
+        u('wk', 'Week', 'wk', F(604800), src('1 wk = 7 d = 604 800 s', ISO8601)),
+        u('yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400)), src('1 yr = 365.25 d (Julian year)', IAU,
+          { note: 'The Julian year used in astronomy. A common calendar year has 365 days.' }))
       ]
     },
     {
       id: 'data', label: 'Data', from: 'gb', to: 'mb', // base: byte
       units: [
-        lin('bit', 'Bit', 'bit', '0.125'),
-        lin('b', 'Byte', 'B', '1'),
-        lin('kb', 'Kilobyte (1,000 B)', 'kB', '1e3'),
-        lin('mb', 'Megabyte', 'MB', '1e6'),
-        lin('gb', 'Gigabyte', 'GB', '1e9'),
-        lin('tb', 'Terabyte', 'TB', '1e12'),
-        lin('kib', 'Kibibyte (1,024 B)', 'KiB', '1024'),
-        lin('mib', 'Mebibyte', 'MiB', '1048576'),
-        lin('gib', 'Gibibyte', 'GiB', '1073741824')
+        u('bit', 'Bit', 'bit', F(1, 8), src('1 bit = 1/8 B', IEC)),
+        u('b', 'Byte', 'B', F(1), src('1 B = 8 bit', IEC)),
+        u('kb', 'Kilobyte (1,000 B)', 'kB', F(1000), src('1 kB = 1000 B (SI prefix kilo)', IEC)),
+        u('mb', 'Megabyte', 'MB', q('1e6'), src('1 MB = 1 000 000 B', IEC)),
+        u('gb', 'Gigabyte', 'GB', q('1e9'), src('1 GB = 10⁹ B', IEC)),
+        u('tb', 'Terabyte', 'TB', q('1e12'), src('1 TB = 10¹² B', IEC)),
+        u('kib', 'Kibibyte (1,024 B)', 'KiB', F(1024), src('1 KiB = 2¹⁰ B = 1024 B (binary prefix kibi)', IEC)),
+        u('mib', 'Mebibyte', 'MiB', F(1024).pow(2), src('1 MiB = 2²⁰ B = 1 048 576 B', IEC)),
+        u('gib', 'Gibibyte', 'GiB', F(1024).pow(3), src('1 GiB = 2³⁰ B', IEC))
       ]
     },
     {
       id: 'energy', label: 'Energy', from: 'kcal', to: 'kj', // base: joule
       units: [
-        lin('j', 'Joule', 'J', '1'),
-        lin('kj', 'Kilojoule', 'kJ', '1000'),
-        lin('cal', 'Calorie', 'cal', '4.184'),
-        lin('kcal', 'Kilocalorie', 'kcal', '4184'),
-        lin('wh', 'Watt hour', 'Wh', '3600'),
-        lin('kwh', 'Kilowatt hour', 'kWh', '3.6e6'),
-        lin('btu', 'BTU', 'BTU', '1055.05585262')
+        u('j', 'Joule', 'J', F(1), src('The SI unit of energy', SI)),
+        u('kj', 'Kilojoule', 'kJ', F(1000), src('1 kJ = 1000 J', SI)),
+        u('cal', 'Calorie', 'cal', q('4.184'), src('1 cal (thermochemical) = 4.184 J', SP811)),
+        u('kcal', 'Kilocalorie', 'kcal', F(4184), src('1 kcal = 1000 cal (thermochemical) = 4184 J', SP811,
+          { note: 'The food "Calorie".' })),
+        u('wh', 'Watt hour', 'Wh', F(3600), src('1 Wh = 1 W × 3600 s = 3600 J', SI)),
+        u('kwh', 'Kilowatt hour', 'kWh', q('3.6e6'), src('1 kWh = 3.6 MJ', SI)),
+        u('btu', 'BTU', 'BTU', q('1055.05585262'), src('1 BTU (International Table) = 1055.055 852 62 J', SP811))
       ]
     },
     {
       id: 'pressure', label: 'Pressure', from: 'bar', to: 'psi', // base: pascal
       units: [
-        lin('pa', 'Pascal', 'Pa', '1'),
-        lin('kpa', 'Kilopascal', 'kPa', '1000'),
-        lin('bar', 'Bar', 'bar', '1e5'),
-        lin('psi', 'Pound per sq. inch', 'psi', q('0.45359237').mul(q('9.80665')).div(q('0.0254').pow(2))),
-        lin('atm', 'Atmosphere', 'atm', '101325'),
-        lin('mmhg', 'Millimeter of mercury', 'mmHg', '133.322387415')
+        u('pa', 'Pascal', 'Pa', F(1), src('The SI unit of pressure', SI)),
+        u('kpa', 'Kilopascal', 'kPa', F(1000), src('1 kPa = 1000 Pa', SI)),
+        u('bar', 'Bar', 'bar', q('1e5'), src('1 bar = 100 000 Pa', SI)),
+        u('psi', 'Pound per sq. inch', 'psi', LB.mul(GN).div(IN.pow(2)),
+          src('1 psi = 0.453 592 37 kg × 9.806 65 m/s² ÷ (0.0254 m)²', SP811)),
+        u('atm', 'Atmosphere', 'atm', F(101325), src('1 atm = 101 325 Pa', SP811)),
+        u('mmhg', 'Millimeter of mercury', 'mmHg', HG.mul(GN).mul(q('0.001')),
+          src('1 mmHg = 13 595.1 kg/m³ × 9.806 65 m/s² × 0.001 m = 133.322 387 415 Pa', SP811,
+            { note: 'Conventional: mercury at 0 °C under standard gravity.' }))
       ]
     }
   ];
 
-  return { categories: CATEGORIES };
+  return { categories, SOURCES };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Units;
