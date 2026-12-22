@@ -148,7 +148,20 @@ const TABLE = {
     ['deg', 'Degree', '°', F(1, 360)],
     ['grad', 'Gradian', 'gon', F(1, 400)],
     ['rad', 'Radian', 'rad', F(1, 2).div(Units.PI)],   // π itself is checked below
-    ['turn', 'Turn', 'tr', F(1)]] }
+    ['turn', 'Turn', 'tr', F(1)]] },
+  frequency: { base: 'hz', from: 'mhz', to: 'khz', units: [
+    ['hz', 'Hertz', 'Hz', F(1)],
+    ['khz', 'Kilohertz', 'kHz', F(10).pow(3)],
+    ['mhz', 'Megahertz', 'MHz', F(10).pow(6)],
+    ['ghz', 'Gigahertz', 'GHz', F(10).pow(9)],
+    ['rpm', 'Revolutions per minute', 'rpm', F(1).div(F(60))]] },
+  power: { base: 'w', from: 'kw', to: 'hp', units: [
+    ['w', 'Watt', 'W', F(1)],
+    ['kw', 'Kilowatt', 'kW', F(10).pow(3)],
+    ['mw', 'Megawatt', 'MW', F(10).pow(6)],
+    ['hp', 'Horsepower (mechanical)', 'hp', F(550).mul(FOOT).mul(POUND).mul(GRAVITY)], // 550 ft·lbf/s
+    ['ps', 'Horsepower (metric)', 'PS', F(75).mul(GRAVITY)],                          // 75 kgf·m/s
+    ['btuh', 'BTU per hour', 'BTU/h', q('1055.05585262').div(F(3600))]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {

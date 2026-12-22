@@ -206,3 +206,15 @@ test('known values: angle', () => {
   assert.ok(conv('180', 'angle', 'deg', 'rad').eq(Units.PI));
   assert.equal(conv('1', 'angle', 'rad', 'deg').toNumber().toFixed(10), '57.2957795131');
 });
+
+test('known values: frequency and power', () => {
+  is('1', 'frequency', 'ghz', 'mhz', '1000');
+  is('60', 'frequency', 'rpm', 'hz', '1');
+  is('1', 'frequency', 'hz', 'rpm', '60');
+  is('1', 'power', 'hp', 'w', '745.69987158227022');
+  is('1', 'power', 'ps', 'w', '735.49875');
+  is('1', 'power', 'mw', 'kw', '1000');
+  // 1 hp ≈ 745.6999 W
+  assert.equal(conv('1', 'power', 'hp', 'w').toNumber().toFixed(4), '745.6999');
+  assert.ok(conv('3600', 'power', 'btuh', 'w').eq(q('1055.05585262')));
+});

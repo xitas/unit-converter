@@ -243,6 +243,29 @@ var Units = (function () {
           { exact: false, note: 'π is irrational, so this uses π to 50 decimal places: accurate to more than 40 significant digits.' })),
         u('turn', 'Turn', 'tr', F(1), src('1 turn = 360° = 2π rad, a full circle', SI))
       ]
+    },
+    {
+      id: 'frequency', label: 'Frequency', from: 'mhz', to: 'khz', // base: hertz
+      units: [
+        u('hz', 'Hertz', 'Hz', F(1), src('The SI unit of frequency: one per second', SI)),
+        u('khz', 'Kilohertz', 'kHz', F(1000), src('1 kHz = 1000 Hz', SI)),
+        u('mhz', 'Megahertz', 'MHz', q('1e6'), src('1 MHz = 1 000 000 Hz', SI)),
+        u('ghz', 'Gigahertz', 'GHz', q('1e9'), src('1 GHz = 1 000 000 000 Hz', SI)),
+        u('rpm', 'Revolutions per minute', 'rpm', F(1, 60), src('1 rpm = 1 turn per 60 s = 1/60 Hz', SP811,
+          { note: 'Counts whole turns per minute, so 60 rpm = 1 Hz.' }))
+      ]
+    },
+    {
+      id: 'power', label: 'Power', from: 'kw', to: 'hp', // base: watt
+      units: [
+        u('w', 'Watt', 'W', F(1), src('The SI unit of power: one joule per second', SI)),
+        u('kw', 'Kilowatt', 'kW', F(1000), src('1 kW = 1000 W', SI)),
+        u('mw', 'Megawatt', 'MW', q('1e6'), src('1 MW = 1 000 000 W', SI)),
+        u('hp', 'Horsepower (mechanical)', 'hp', FT.mul(LB).mul(GN).mul(F(550)),
+          src('1 hp = 550 ft·lbf/s = 745.699 871 582 270 22 W', SP811)),
+        u('ps', 'Horsepower (metric)', 'PS', GN.mul(F(75)), src('1 PS = 75 kgf·m/s = 735.498 75 W', SP811)),
+        u('btuh', 'BTU per hour', 'BTU/h', BTU.div(F(3600)), src('1 BTU/h = 1055.055 852 62 J ÷ 3600 s', SP811))
+      ]
     }
   ];
 
