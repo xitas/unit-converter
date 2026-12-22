@@ -339,9 +339,11 @@ var App = (function () {
   }
 
   function setCategory(c) {
-    // Carry the From number over, at full precision.
+    // Carry the From number over, at full precision. Typed units (5 ft
+    // 3 in) mean nothing in another category, so their number goes over,
+    // not the text.
     const from = values().from;
-    if (source.side === 'to') {
+    if (source.side === 'to' || (source.note === 'units' && from !== null)) {
       source = from === null ? { side: 'from', text: '', value: null, error: null } : { side: 'from', text: null, value: from, error: null };
     }
     cat = c;
