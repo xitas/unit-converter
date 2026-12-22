@@ -8,7 +8,11 @@ var Convert = (function () {
   const fromBase = (u, b) => (u.from ? u.from(b) : b / u.f);
   const convert = (v, a, b) => fromBase(b, toBase(a, v));
 
-  return { toBase, fromBase, convert };
+  /* True when a value lies below the unit's absolute zero, if it has one.
+     Compared in the unit's own scale, so no rounding error can creep in. */
+  const belowAbsoluteZero = (v, u) => u.zero !== undefined && v < u.zero;
+
+  return { toBase, fromBase, convert, belowAbsoluteZero };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Convert;

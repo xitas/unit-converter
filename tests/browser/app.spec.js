@@ -1,7 +1,7 @@
 'use strict';
 // Few, broad tests of what needs a real page. Conversion details are
 // covered by the unit tests.
-const { test, expect, animationsDone } = require('./fixtures.js');
+const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
 
 test('loads every script in order and shows the default conversion', async ({ app }) => {
   const globals = await app.evaluate(() => [typeof Units, typeof Convert, typeof NumberText, typeof Settings, typeof App]);
@@ -46,30 +46,40 @@ test('converts both ways, swaps, and uses a unit clicked in the list', async ({ 
   await expect(to).toHaveValue('212');
 });
 
-test('remembers category and precision, including settings saved by the previous version', async ({ app }) => {
-  // The format written before the split into several files.
+test('remembers settings, moving those saved by earlier versions to the new key', async ({ app }) => {
+  // The key and format written before Step 2.
   await app.evaluate(() => localStorage.setItem('unit-converter', '{"cat":"temperature","prec":"4"}'));
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
   await expect(app.locator('#precision')).toHaveValue('4');
-  await expect(app.locator('#formula')).toHaveText('1 °C = 33.8 °F');
+  const stored = () => app.evaluate(() => [localStorage.getItem('unit-converter'), localStorage.getItem('unit-converter.settings')]);
+  expect(await stored()).toEqual([null, '{"cat":"temperature","prec":"4","decimal":"auto"}']);
 
   await app.locator('#categories button', { hasText: 'Mass' }).click();
   await app.locator('#precision').selectOption('8');
-  expect(await app.evaluate(() => localStorage.getItem('unit-converter'))).toBe('{"cat":"mass","prec":"8"}');
+  await app.locator('#decimal').selectOption('comma');
+  expect(await stored()).toEqual([null, '{"cat":"mass","prec":"8","decimal":"comma"}']);
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
   await expect(app.locator('#precision')).toHaveValue('8');
+  await expect(app.locator('#decimal')).toHaveValue('comma');
+
+  // Invalid values fall back to the defaults.
+  await app.evaluate(() => localStorage.setItem('unit-converter.settings', '{"cat":"nope","prec":"3","decimal":"x"}'));
+  await app.reload();
+  await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Length');
+  await expect(app.locator('#precision')).toHaveValue('6');
+  await expect(app.locator('#decimal')).toHaveValue('auto');
 });
 
 test('fits a 390 px phone screen in dark mode without sideways scrolling', async ({ app }) => {
   await app.setViewportSize({ width: 390, height: 844 });
-  await app.emulateMedia({ colorScheme: 'dark' });
+  await colorScheme(app, 'dark');
   await animationsDone(app);
   const width = await app.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
   const bg = await app.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(14, 21, 20)');
+  expect(bg).toBe('rgb(28, 28, 28)');
 });
 
 test('changing units after typing in To keeps the typed value and recalculates From from it', async ({ app }) => {

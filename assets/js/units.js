@@ -39,10 +39,24 @@ var Units = (function () {
     {
       id: 'temperature', label: 'Temperature', from: 'c', to: 'f', // base: kelvin
       units: [
-        { id: 'c', name: 'Celsius', sym: '°C', to: (v) => v + 273.15, from: (k) => k - 273.15 },
-        { id: 'f', name: 'Fahrenheit', sym: '°F', to: (v) => (v - 32) * 5 / 9 + 273.15, from: (k) => (k - 273.15) * 9 / 5 + 32 },
-        lin('k', 'Kelvin', 'K', 1)
-      ]
+        // `zero` is absolute zero in the unit's own scale. SI Brochure (2019),
+        // 2.3.1: t/°C = T/K − 273.15. NIST SP 811, B.9: t/°F = 1.8 t/°C + 32,
+        // so 0 K = −273.15 °C = −459.67 °F, exactly.
+        { id: 'c', name: 'Celsius', sym: '°C', zero: -273.15, to: (v) => v + 273.15, from: (k) => k - 273.15 },
+        { id: 'f', name: 'Fahrenheit', sym: '°F', zero: -459.67, to: (v) => (v - 32) * 5 / 9 + 273.15, from: (k) => (k - 273.15) * 9 / 5 + 32 },
+        Object.assign(lin('k', 'Kelvin', 'K', 1), { zero: 0 })
+      ],
+      // The scales have different zero points, so "1 °C = 33.8 °F" would
+      // mislead: the formula line shows these instead (from the
+      // definitions above).
+      formulas: {
+        'c>f': '°F = °C × 9/5 + 32',
+        'f>c': '°C = (°F − 32) × 5/9',
+        'c>k': 'K = °C + 273.15',
+        'k>c': '°C = K − 273.15',
+        'f>k': 'K = (°F + 459.67) × 5/9',
+        'k>f': '°F = K × 9/5 − 459.67'
+      }
     },
     {
       id: 'volume', label: 'Volume', from: 'l', to: 'gal', // base: liter

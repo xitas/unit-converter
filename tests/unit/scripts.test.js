@@ -31,7 +31,7 @@ function existsExact(rel) {
 }
 
 test('index.html loads the scripts in order, with defer, not as modules', () => {
-  const tags = html.match(/<script\b[^>]*>/g) || [];
+  const tags = (html.match(/<script\b[^>]*>/g) || []).filter((t) => / src=/.test(t));
   assert.deepEqual(tags.map((t) => (t.match(/src="([^"]+)"/) || [])[1]), SCRIPTS.map((s) => s[0]));
   for (const t of tags) {
     assert.match(t, /\sdefer\b/);
@@ -72,4 +72,22 @@ test('app.js declares only its own global', () => {
   const src = fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8');
   const topLevel = src.split('\n').filter((l) => /^(var|let|const|function|class)\b/.test(l));
   assert.deepEqual(topLevel.map((l) => l.match(/^\w+\s+(\w+)/)[1]), ['App']);
+});
+
+test('the Content-Security-Policy meta tag comes before any stylesheet or script', () => {
+  const csp = html.indexOf('http-equiv="Content-Security-Policy"');
+  assert.ok(csp > 0, 'policy present');
+  for (const tag of ['<link', '<script', '<style']) {
+    const at = html.indexOf(tag);
+    if (at !== -1) assert.ok(csp < at, tag + ' comes before the policy');
+  }
+});
+
+test('the only inline script is the theme script, in <head> before the stylesheet', () => {
+  const inline = (html.match(/<script>/g) || []).length;
+  assert.equal(inline, 1);
+  const at = html.indexOf('<script>');
+  assert.ok(at < html.indexOf('</head>'));
+  assert.ok(at < html.indexOf('<link rel="stylesheet"'));
+  assert.match(html.slice(at, html.indexOf('</script>', at)), /var Theme = /);
 });

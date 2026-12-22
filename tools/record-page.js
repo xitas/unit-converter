@@ -196,7 +196,7 @@ function initialInPage() {
     fromUnit: $('fromUnit').value,
     toUnit: $('toUnit').value,
     formula: $('formula').textContent,
-    stored: localStorage.getItem('unit-converter')
+    stored: Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))
   };
 }
 

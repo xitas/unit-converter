@@ -1,0 +1,82 @@
+'use strict';
+// Reading what is typed: invalid input is explained in text next to the
+// box, linked with aria-describedby, not only by its border.
+const { test, expect, animationsDone } = require('./fixtures.js');
+
+test('invalid input is explained in text next to the box', async ({ app }) => {
+  const from = app.locator('#fromValue');
+  const message = app.locator('#fromError');
+  await expect(message).toBeHidden();
+  await expect(from).toHaveAccessibleDescription('');
+
+  await from.fill('1,5');
+  const text = 'Commas only separate thousands, in groups of three (1,234.5). Did you mean 1.5?';
+  await expect(message).toBeVisible();
+  await expect(message).toHaveText(text);
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
+  await expect(from).toHaveAccessibleDescription(text);
+  await expect(app.locator('#toValue')).toHaveValue('');
+
+  await from.fill('0x10');
+  await expect(message).toHaveText('Only decimal numbers are allowed, not 0x, 0b or 0o.');
+
+  await from.fill('1,234.5');
+  await expect(message).toBeHidden();
+  await expect(from).toHaveAttribute('aria-invalid', 'false');
+  await expect(from).toHaveAccessibleDescription('');
+  await expect(app.locator('#toValue')).toHaveValue('767.083');
+});
+
+test('the To box explains its own invalid input', async ({ app }) => {
+  await app.locator('#toValue').fill('1 2.3 4');
+  await expect(app.locator('#toError')).toHaveText('Spaces only separate thousands, in groups of three (1 234.5).');
+  await expect(app.locator('#toValue')).toHaveAccessibleDescription(/^Spaces only/);
+  await expect(app.locator('#fromError')).toBeHidden();
+  await expect(app.locator('#fromValue')).toHaveValue('');
+  await app.locator('#fromValue').fill('2');
+  await expect(app.locator('#toError')).toBeHidden();
+});
+
+test('choosing Comma reads the typed text again and writes results with a comma', async ({ app }) => {
+  const decimal = app.locator('#decimal');
+  await expect(decimal.locator('option[value="auto"]')).toHaveText('Auto (period)');
+  await app.locator('#fromValue').fill('1,5');
+  await expect(app.locator('#fromError')).toContainText('Did you mean 1.5?');
+
+  await decimal.selectOption('comma');
+  await expect(app.locator('#fromError')).toBeHidden();
+  await expect(app.locator('#toValue')).toHaveValue('0,932057');
+  await expect(app.locator('#formula')).toHaveText('1 km = 0,621371 mi');
+  await expect(app.locator('#results .is-to .num')).toHaveText('0,932057');
+
+  await app.locator('#toValue').fill('2.5');
+  await expect(app.locator('#toError')).toContainText('Did you mean 2,5?');
+  await app.locator('#toValue').fill('1.234,5');
+  await expect(app.locator('#fromValue')).toHaveValue('1986,74');
+
+  await app.reload();
+  await expect(decimal).toHaveValue('comma');
+});
+
+test.describe('in a German-language browser', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('Auto uses a decimal comma', async ({ app }) => {
+    await expect(app.locator('#decimal option[value="auto"]')).toHaveText('Auto (comma)');
+    await app.locator('#fromValue').fill('2,5');
+    await expect(app.locator('#toValue')).toHaveValue('1,55343');
+    await app.locator('#decimal').selectOption('period');
+    await expect(app.locator('#fromError')).toContainText('Did you mean 2.5?');
+  });
+});
+
+test('a message under one box does not move the other box', async ({ app }) => {
+  await app.setViewportSize({ width: 1280, height: 800 });
+  await animationsDone(app);
+  const top = () => app.locator('#toValue').evaluate((e) => e.getBoundingClientRect().top);
+  const before = await top();
+  await app.locator('#fromValue').fill('1,5');
+  await expect(app.locator('#fromError')).toBeVisible();
+  await animationsDone(app);
+  expect(await top()).toBe(before);
+});

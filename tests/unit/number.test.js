@@ -22,6 +22,7 @@ test('format writes zero as 0 and non-finite values as empty', () => {
 });
 
 test('format switches to exponent notation for very large and very small values', () => {
+  assert.equal(format(1.5e-7, 6), '1.5e-7');
   assert.equal(format(1e15, 6), '1e+15');
   assert.equal(format(1.5e20, 6), '1.5e+20');
   assert.equal(format(-2.345678e30, 4), '-2.346e+30');
@@ -85,13 +86,27 @@ test('format boundary at 1e15: exponent notation from 1e15 up, in both signs', (
   }
 });
 
-test('format boundary at 1e-9: exponent notation below it, the right value at it', () => {
+test('format boundary at 1e-6: plain from 1e-6 up, exponent notation below it', () => {
   for (const p of PRECISIONS) {
-    assert.match(format(9.999e-10, p), /e-10$/);
-    assert.match(format(-9.999e-10, p), /^-.*e-10$/);
-    assert.equal(Number(format(1e-9, p)), 1e-9);
-    assert.equal(Number(format(-1e-9, p)), -1e-9);
+    assert.equal(format(1e-6, p), '0.000001');
+    assert.equal(format(-1e-6, p), '-0.000001');
+    assert.equal(format(1.23e-6, p), '0.00000123');
+    assert.equal(format(1.23e-7, p), '1.23e-7');
+    assert.equal(format(-1.23e-7, p), '-1.23e-7');
+    assert.equal(format(1.23e-10, p), '1.23e-10');
+    assert.match(format(9.99e-7, p), /^9\.99e-7$/);
   }
+});
+
+test('the notation follows the rounded value', () => {
+  // Rounds up to 1e15: written like 1e15.
+  assert.equal(format(999999999999999.9, 6), '1e+15');
+  assert.equal(format(-999999999999999.9, 10), '-1e+15');
+  assert.equal(format(999999999999999.9, 6), format(1e15, 6));
+  // Rounds up to 1e-6: written like 1e-6.
+  assert.equal(format(9.99999e-7, 4), '0.000001');
+  assert.equal(format(9.99999e-7, 4), format(1e-6, 4));
+  assert.equal(format(9.99999e-7, 10), '9.99999e-7');
 });
 
 test('format text always reads back as the rounded value', () => {
@@ -110,4 +125,112 @@ test('parse reads zero, negative numbers and other whitespace', () => {
   assert.equal(parse('\t3\n'), 3);
   assert.equal(parse('1e-3'), 0.001);
   assert.equal(parse('-4.5e+2'), -450);
+});
+
+/* ---------- read: separators, prefixes and messages ---------- */
+
+const { read } = NumberText;
+
+test('with a period: commas and spaces only as thousands separators', () => {
+  assert.deepEqual(read('1,234.5', '.'), { value: 1234.5 });
+  assert.deepEqual(read('1,234,567', '.'), { value: 1234567 });
+  assert.deepEqual(read('1,234', '.'), { value: 1234 });
+  assert.deepEqual(read('-12,345.678', '.'), { value: -12345.678 });
+  assert.deepEqual(read('1 234.5', '.'), { value: 1234.5 });
+  assert.deepEqual(read('1\u00A0234.5', '.'), { value: 1234.5 });   // no-break space
+  assert.deepEqual(read('1\u2009234.5', '.'), { value: 1234.5 });   // thin space
+  assert.deepEqual(read('1\u202F234\u202F567', '.'), { value: 1234567 }); // narrow no-break space
+  assert.deepEqual(read('1,234e3', '.'), { value: 1234000 });
+});
+
+test('with a comma: the reverse', () => {
+  assert.deepEqual(read('1.234,5', ','), { value: 1234.5 });
+  assert.deepEqual(read('1,5', ','), { value: 1.5 });
+  assert.deepEqual(read('1 234,5', ','), { value: 1234.5 });
+  assert.deepEqual(read('-0,25', ','), { value: -0.25 });
+  assert.deepEqual(read('2,5e-3', ','), { value: 0.0025 });
+  assert.equal(read('1,234.5', ',').value, undefined);
+});
+
+test('the separator defaults to a period', () => {
+  assert.deepEqual(read('1,234.5'), { value: 1234.5 });
+  assert.equal(parse('1,5'), null);
+});
+
+test('a decimal comma with the period setting is rejected, with the likely meaning', () => {
+  assert.deepEqual(read('1,5', '.'), {
+    error: 'Commas only separate thousands, in groups of three (1,234.5). Did you mean 1.5?',
+    suggestion: '1.5'
+  });
+  assert.equal(read('12,75', '.').suggestion, '12.75');
+  assert.equal(read('1.234,5', '.').suggestion, '1234.5');
+  assert.deepEqual(read('1.5', ','), {
+    error: 'Periods only separate thousands, in groups of three (1.234,5). Did you mean 1,5?',
+    suggestion: '1,5'
+  });
+});
+
+test('separators in the wrong places are rejected', () => {
+  assert.deepEqual(read('1,2,3', '.'), { error: 'Commas only separate thousands, in groups of three (1,234.5).', suggestion: undefined });
+  assert.deepEqual(read('1 2.3 4', '.'), { error: 'Spaces only separate thousands, in groups of three (1 234.5).', suggestion: undefined });
+  assert.equal(read('1,234 567', '.').value, undefined);   // two kinds of separator
+  assert.equal(read('12,34.5', '.').value, undefined);
+  assert.equal(read('1,234.567,8', '.').value, undefined); // none after the decimal point
+  assert.equal(read('1  234', '.').value, undefined);
+  assert.equal(read('1.2.3', '.').value, undefined);
+  assert.equal(parse('1,2,3'), null);
+  assert.equal(parse('1 2.3 4'), null);
+});
+
+test('0x, 0b and 0o prefixes are rejected; exponents are kept', () => {
+  for (const t of ['0x10', '0b10', '0o10', '0X1F', '-0x10', '+0b1']) {
+    assert.deepEqual(read(t, '.'), { error: 'Only decimal numbers are allowed, not 0x, 0b or 0o.' }, t);
+  }
+  assert.deepEqual(read('1e3', '.'), { value: 1000 });
+  assert.deepEqual(read('0.5e1', '.'), { value: 5 });
+  assert.deepEqual(read('0', '.'), { value: 0 });
+});
+
+test('empty, too large and other text', () => {
+  assert.deepEqual(read('', '.'), { empty: true });
+  assert.deepEqual(read(' \t ', '.'), { empty: true });
+  assert.deepEqual(read('1e400', '.'), { error: 'This number is too large.' });
+  assert.deepEqual(read('abc', '.'), { error: 'Enter a number, such as 1,234.5 or 1e3.', suggestion: undefined });
+  assert.deepEqual(read('abc', ','), { error: 'Enter a number, such as 1.234,5 or 1e3.', suggestion: undefined });
+  for (const t of ['-', '.', 'e3', '1e', '1e3e4', '12abc', 'Infinity', 'NaN', '1_000']) {
+    assert.equal(read(t, '.').value, undefined, t);
+  }
+});
+
+/* ---------- Decimal separator ---------- */
+
+test('format writes a decimal comma when asked', () => {
+  assert.equal(format(1234.5, 6, ','), '1234,5');
+  assert.equal(format(-0.621371192, 6, ','), '-0,621371');
+  assert.equal(format(1.5e20, 6, ','), '1,5e+20');
+  assert.equal(format(42, 6, ','), '42');
+  assert.equal(format(1234.5, 6, '.'), '1234.5');
+  assert.equal(format(1234.5, 6), '1234.5');
+});
+
+test('text formatted with either separator reads back the same', () => {
+  for (const decimal of ['.', ',']) {
+    for (const [value] of AT_EVERY_PRECISION) {
+      for (const p of PRECISIONS) {
+        assert.equal(parse(format(value, p, decimal), decimal), parse(format(value, p)), value + ' ' + decimal);
+      }
+    }
+  }
+});
+
+test('decimalFor finds the separator of a language', () => {
+  const { decimalFor } = NumberText;
+  assert.equal(decimalFor('en-US'), '.');
+  assert.equal(decimalFor('en-GB'), '.');
+  assert.equal(decimalFor('de-DE'), ',');
+  assert.equal(decimalFor('fr-FR'), ',');
+  assert.equal(decimalFor('pt-BR'), ',');
+  assert.equal(decimalFor('ja-JP'), '.');
+  assert.equal(decimalFor('not a language'), '.');
+  assert.equal(decimalFor(undefined), decimalFor(Intl.NumberFormat().resolvedOptions().locale));
 });
