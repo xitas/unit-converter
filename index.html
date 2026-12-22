@@ -91,9 +91,9 @@
     <!-- Find a unit in any category, or convert right here ("5 km to mi"). -->
     <div class="search">
       <label class="visually-hidden" for="search">Find a unit</label>
-      <input id="search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"
+      <input id="search" type="text" role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"
              autocomplete="off" spellcheck="false" placeholder="Find a unit, or try “5 km to mi”">
-      <ul id="searchList" class="search-list" role="listbox" aria-label="Units found" hidden></ul>
+      <div id="searchList" class="search-list" role="grid" aria-label="Units found" hidden></div>
     </div>
 
     <!-- On narrow screens the chips scroll sideways; the fades show there is more. -->

@@ -409,11 +409,18 @@ var App = (function () {
     } catch (e) { fallback(); }
   });
 
-  /* ---------- Search (a combobox: arrow keys, Enter and Escape) ---------- */
+  /* ---------- Search ----------
+     A combobox with a grid popup (WAI-ARIA): each result is a row of
+     cells, the unit, From and To. Up and Down move between rows, Left and
+     Right between cells; Enter uses the active cell (the unit or From sets
+     the From unit, To the To unit); Escape closes, then clears. */
   const searchEl = $('search');
   const searchList = $('searchList');
   let found = [];   // [{ kind: 'quick' | 'unit' | 'error', … }]
-  let active = -1;
+  let active = { row: -1, col: 0 };
+  const CELLS = { quick: 1, unit: 3, error: 1 };
+
+  function cellId(row, col) { return 'search-' + row + '-' + col; }
 
   function renderSearch() {
     const text = searchEl.value;
@@ -424,26 +431,42 @@ var App = (function () {
     for (const r of Search.find(text)) {
       found.push({ kind: 'unit', category: r.category, unit: r.unit, label: label(r.unit), where: r.category.label });
     }
-    active = found.findIndex((f) => f.kind !== 'error');
+    active = { row: found.findIndex((f) => f.kind !== 'error'), col: 0 };
     searchList.innerHTML = '';
     found.forEach((f, i) => {
-      const li = document.createElement('li');
-      li.id = 'searchOption' + i;
-      li.setAttribute('role', 'option');
-      li.className = f.kind;
-      li.textContent = f.label;
+      const tr = document.createElement('div');
+      tr.setAttribute('role', 'row');
+      tr.className = 'search-row ' + f.kind;
+      const main = document.createElement('div');
+      main.setAttribute('role', 'gridcell');
+      main.id = cellId(i, 0);
+      main.className = 'search-main';
+      main.textContent = f.label;
       if (f.where) {
         const where = document.createElement('span');
         where.className = 'where';
         where.textContent = f.where;
-        li.appendChild(document.createTextNode(' '));
-        li.appendChild(where);
+        main.appendChild(document.createTextNode(' '));
+        main.appendChild(where);
       }
-      if (f.kind === 'error') li.setAttribute('aria-disabled', 'true');
+      if (f.kind === 'error') main.setAttribute('aria-disabled', 'true');
+      else main.addEventListener('click', () => choose(i, 'from'));
+      tr.appendChild(main);
+      if (f.kind === 'unit') {
+        ['from', 'to'].forEach((side, k) => {
+          const cell = document.createElement('div');
+          cell.setAttribute('role', 'gridcell');
+          cell.id = cellId(i, k + 1);
+          cell.className = 'search-side';
+          cell.textContent = side === 'from' ? 'From' : 'To';
+          cell.setAttribute('aria-label', (side === 'from' ? 'Use as From: ' : 'Use as To: ') + f.unit.name);
+          cell.addEventListener('click', () => choose(i, side));
+          tr.appendChild(cell);
+        });
+      }
       // Keep focus in the box while choosing with the mouse.
-      li.addEventListener('mousedown', (e) => e.preventDefault());
-      li.addEventListener('click', () => { if (f.kind !== 'error') choose(i); });
-      searchList.appendChild(li);
+      tr.addEventListener('mousedown', (e) => e.preventDefault());
+      searchList.appendChild(tr);
     });
     const open = found.length > 0;
     searchList.hidden = !open;
@@ -452,19 +475,21 @@ var App = (function () {
   }
 
   function markActive() {
-    Array.from(searchList.children).forEach((li, i) => {
-      li.classList.toggle('active', i === active);
-      li.setAttribute('aria-selected', String(i === active));
-    });
-    if (active >= 0) {
-      searchEl.setAttribute('aria-activedescendant', 'searchOption' + active);
-      searchList.children[active].scrollIntoView({ block: 'nearest' });
+    searchList.querySelectorAll('.active').forEach((el) => el.classList.remove('active'));
+    searchList.querySelectorAll('[aria-selected]').forEach((el) => el.removeAttribute('aria-selected'));
+    const cell = active.row >= 0 ? $(cellId(active.row, active.col)) : null;
+    if (cell) {
+      cell.classList.add('active');
+      cell.setAttribute('aria-selected', 'true');
+      cell.parentNode.classList.add('active');
+      searchEl.setAttribute('aria-activedescendant', cell.id);
+      cell.scrollIntoView({ block: 'nearest' });
     } else searchEl.removeAttribute('aria-activedescendant');
   }
 
   function closeSearch() {
     found = [];
-    active = -1;
+    active = { row: -1, col: 0 };
     searchList.hidden = true;
     searchList.innerHTML = '';
     searchEl.setAttribute('aria-expanded', 'false');
@@ -472,8 +497,8 @@ var App = (function () {
   }
 
   /* A quick conversion sets both units and the From text; a unit becomes
-     the From unit, in its category. */
-  function choose(i) {
+     the From or To unit, in its category. */
+  function choose(i, side) {
     const f = found[i];
     if (!f || f.kind === 'error') return;
     if (f.kind === 'quick') {
@@ -487,27 +512,34 @@ var App = (function () {
       return;
     }
     switchTo(f.category);
-    fromSel.value = f.unit.id;
-    if (toSel.value === f.unit.id) toSel.value = cat.to !== f.unit.id ? cat.to : cat.from;
+    const [mine, theirs] = side === 'to' ? [toSel, fromSel] : [fromSel, toSel];
+    mine.value = f.unit.id;
+    if (theirs.value === f.unit.id) theirs.value = cat.to !== f.unit.id ? cat.to : cat.from;
     update();
     searchEl.value = '';
     closeSearch();
-    fromVal.focus();
+    (side === 'to' ? toVal : fromVal).focus();
   }
 
   searchEl.addEventListener('input', renderSearch);
   searchEl.addEventListener('keydown', (e) => {
-    const selectable = found.map((f, i) => (f.kind === 'error' ? -1 : i)).filter((i) => i >= 0);
+    const rows = found.map((f, i) => (f.kind === 'error' ? -1 : i)).filter((i) => i >= 0);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!found.length) { renderSearch(); return; }
       e.preventDefault();
-      if (!selectable.length) return;
-      const at = selectable.indexOf(active);
-      const next = e.key === 'ArrowDown' ? (at + 1) % selectable.length : (at - 1 + selectable.length) % selectable.length;
-      active = selectable[next];
+      if (!rows.length) return;
+      const at = rows.indexOf(active.row);
+      const next = e.key === 'ArrowDown' ? (at + 1) % rows.length : (at - 1 + rows.length) % rows.length;
+      active = { row: rows[next], col: Math.min(active.col, CELLS[found[rows[next]].kind] - 1) };
+      markActive();
+    } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && active.row >= 0) {
+      const cells = CELLS[found[active.row].kind];
+      if (cells === 1) return; // the caret moves in the text, as usual
+      e.preventDefault();
+      active.col = (active.col + (e.key === 'ArrowRight' ? 1 : cells - 1)) % cells;
       markActive();
     } else if (e.key === 'Enter') {
-      if (active >= 0) { e.preventDefault(); choose(active); }
+      if (active.row >= 0) { e.preventDefault(); choose(active.row, active.col === 2 ? 'to' : 'from'); }
     } else if (e.key === 'Escape') {
       e.stopPropagation();
       if (found.length) closeSearch(); else searchEl.value = '';

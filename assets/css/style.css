@@ -160,13 +160,23 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.search-list li { padding: 8px 10px; border-radius: 4px; cursor: pointer; }
-.search-list li .where { color: var(--muted); font-size: 12px; margin-left: 6px; }
-.search-list li.quick { font-family: var(--font-code); font-weight: 500; }
-.search-list li[aria-disabled="true"] { cursor: default; color: var(--fg); }
-/* The active option is inverted, like a selected item. */
-.search-list li.active { background: var(--accent); color: var(--accent-fg); }
-.search-list li.active .where { color: var(--accent-fg); }
+.search-row { display: flex; align-items: center; gap: 4px; border-radius: 4px; }
+.search-main { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
+.search-main .where { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.search-row.quick .search-main { font-family: var(--font-code); font-weight: 500; }
+.search-main[aria-disabled="true"] { cursor: default; }
+.search-side {
+  flex: none;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* The active cell is inverted, like a selected item. */
+.search-main.active, .search-side.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.search-main.active .where { color: var(--accent-fg); }
 
 /* Category chips: wrapped on wide screens, one scrolling row on phones */
 .cats-wrap { position: relative; }
