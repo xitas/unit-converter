@@ -6,7 +6,7 @@ const bg = (page) => page.evaluate(() => getComputedStyle(document.body).backgro
 const LIGHT_BG = 'rgb(242, 242, 242)';
 const DARK_BG = 'rgb(28, 28, 28)';
 
-test('three labelled buttons with tooltips, the chosen one pressed and marked by shape', async ({ app }) => {
+test('three labelled buttons with tooltips, the chosen one pressed', async ({ app }) => {
   const group = app.getByRole('group', { name: 'Theme' });
   const buttons = group.getByRole('button');
   await expect(buttons).toHaveCount(3);
@@ -23,11 +23,6 @@ test('three labelled buttons with tooltips, the chosen one pressed and marked by
   await group.getByRole('button', { name: 'Dark theme' }).click();
   await expect(group.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
   await expect(group.getByRole('button', { name: 'System theme' })).toHaveAttribute('aria-pressed', 'false');
-  await animationsDone(app);
-  // A bar under the chosen button, not only a different color.
-  const bar = (name) => group.getByRole('button', { name }).evaluate((b) => getComputedStyle(b, '::after').borderBottomWidth);
-  expect(await bar('Dark theme')).toBe('2px');
-  expect(await bar('Light theme')).toBe('0px');
 });
 
 test('the tooltip shows on keyboard focus and Escape hides it', async ({ app }) => {

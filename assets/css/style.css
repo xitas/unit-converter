@@ -110,21 +110,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .icon-btn:hover .tip, .icon-btn:focus-visible .tip { visibility: visible; }
 .theme.tips-off .tip { visibility: hidden; }
 
-/* The chosen item: filled, plus a bar under the label, so it never relies
-   on color alone. */
+/* The chosen item: a solid inverted fill, at least 3:1 against the
+   unselected items (checked in design.spec.js), plus aria-pressed. */
 .cats button[aria-pressed="true"], .theme button[aria-pressed="true"] {
-  position: relative;
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
-}
-.cats button[aria-pressed="true"]::after, .theme button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: 4px;
-  border-bottom: 2px solid currentColor;
 }
 
 /* Category chips: wrapped on wide screens, one scrolling row on phones */
@@ -243,7 +234,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   text-align: left;
   font-weight: 400;
 }
-.results .name { font-size: 12px; color: var(--muted); grid-column: 1 / -1; }
+.results .name { font-size: 12px; color: var(--muted); }
+/* "From" and "To" in the list, so they don't rely on border and fill alone. */
+.results .tag { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg); }
 .results .num {
   font-family: var(--font-code);
   font-size: 15px;

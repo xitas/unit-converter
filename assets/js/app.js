@@ -151,8 +151,9 @@ var App = (function () {
       btn.type = 'button';
       if (unit === u.to) btn.className = 'is-to';
       else if (unit === u.from) btn.className = 'is-from';
-      btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
+      btn.innerHTML = '<span class="name"></span><span class="tag"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
+      btn.querySelector('.tag').textContent = unit === u.to ? 'To' : unit === u.from ? 'From' : '';
       const value = vals.from === null ? null : exact(source.value, s, unit);
       btn.querySelector('.num').textContent = value === null ? '—' : show(value);
       btn.querySelector('.sym').textContent = unit.sym;
