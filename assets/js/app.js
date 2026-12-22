@@ -552,11 +552,47 @@ var App = (function () {
     save();
     renderPairs();
   });
-  $('clearRecent').addEventListener('click', () => {
-    recent = [];
+  /* Clear empties a list at once; a short message offers Undo for 10 s,
+     instead of asking first. */
+  const undoBar = $('undoBar');
+  const undoText = $('undoText');
+  const undoBtn = $('undo');
+  let undoAction = null;
+  let undoTimer = null;
+
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    undoAction = null;
+    undoBar.hidden = true;
+    undoText.textContent = '';
+  }
+
+  function clearPairs(which) {
+    const before = which === 'favorites' ? favorites : recent;
+    if (!before.length) return;
+    if (which === 'favorites') favorites = []; else recent = [];
     save();
     renderPairs();
-    favoriteBtn.focus();
+    undoAction = () => {
+      if (which === 'favorites') favorites = before; else recent = before;
+      save();
+      renderPairs();
+      $(which === 'favorites' ? 'clearFavorites' : 'clearRecent').focus();
+    };
+    undoBar.hidden = false;
+    undoText.textContent = (which === 'favorites' ? 'Favorites' : 'Recent pairs') + ' cleared.';
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 10000);
+    // The row with the Clear button is gone: focus goes to Undo.
+    undoBtn.focus();
+  }
+
+  $('clearFavorites').addEventListener('click', () => clearPairs('favorites'));
+  $('clearRecent').addEventListener('click', () => clearPairs('recent'));
+  undoBtn.addEventListener('click', () => {
+    const act = undoAction;
+    hideUndo();
+    if (act) act();
   });
 
   /* ---------- Share links ---------- */

@@ -106,13 +106,16 @@
       <div id="favRow" class="pair-row" hidden>
         <h2 class="pair-title" id="favTitle">Favorites</h2>
         <ul id="favList" class="pair-list" aria-labelledby="favTitle"></ul>
+        <button id="clearFavorites" class="link-btn" type="button" aria-label="Clear favorites">Clear</button>
       </div>
       <div id="recentRow" class="pair-row" hidden>
         <h2 class="pair-title" id="recentTitle">Recent</h2>
         <ul id="recentList" class="pair-list" aria-labelledby="recentTitle"></ul>
-        <button id="clearRecent" class="link-btn" type="button">Clear</button>
+        <button id="clearRecent" class="link-btn" type="button" aria-label="Clear recent">Clear</button>
       </div>
     </section>
+    <!-- After Clear: a way back, instead of a confirmation box. -->
+    <p id="undoBar" class="undo-bar" hidden><span id="undoText" role="status"></span> <button id="undo" class="link-btn" type="button">Undo</button></p>
 
     <section class="converter" aria-label="Converter">
       <div class="side">
