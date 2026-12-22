@@ -227,3 +227,14 @@ test('known values: force and torque', () => {
   is('1', 'torque', 'lbfft', 'lbfin', '12');
   is('1', 'torque', 'lbfin', 'nm', '0.1129848290276167');
 });
+
+test('known values: density and flow rate', () => {
+  is('1', 'density', 'gcm3', 'kgm3', '1000');
+  // Water: about 62.43 lb/ft³ and 8.345 lb/US gal.
+  assert.equal(conv('1', 'density', 'gcm3', 'lbft3').toNumber().toFixed(4), '62.4280');
+  assert.equal(conv('1', 'density', 'gcm3', 'lbgal').toNumber().toFixed(4), '8.3454');
+  is('1', 'flow', 'gpm', 'lmin', '3.785411784');
+  is('1', 'flow', 'gpmuk', 'lmin', '4.54609');
+  is('1', 'flow', 'm3h', 'lmin', '50/3');
+  is('60', 'flow', 'lmin', 'm3h', '3.6');
+});

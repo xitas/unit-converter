@@ -283,6 +283,24 @@ var Units = (function () {
         u('lbfft', 'Pound-force foot', 'lbf·ft', LB.mul(GN).mul(FT), src('1 lbf·ft = 4.448 221 615 260 5 N × 0.3048 m = 1.355 817 948 331 400 4 N·m', SP811)),
         u('lbfin', 'Pound-force inch', 'lbf·in', LB.mul(GN).mul(IN), src('1 lbf·in = 4.448 221 615 260 5 N × 0.0254 m = 0.112 984 829 027 616 7 N·m', SP811))
       ]
+    },
+    {
+      id: 'density', label: 'Density', from: 'gcm3', to: 'lbft3', // base: kilogram per cubic meter
+      units: [
+        u('kgm3', 'Kilogram per cubic meter', 'kg/m³', F(1), src('The SI unit of density', SI)),
+        u('gcm3', 'Gram per cubic centimeter', 'g/cm³', F(1000), src('1 g/cm³ = 1000 kg/m³', SI)),
+        u('lbft3', 'Pound per cubic foot', 'lb/ft³', LB.div(FT.pow(3)), src('1 lb/ft³ = 0.453 592 37 kg ÷ (0.3048 m)³', SP811)),
+        u('lbgal', 'Pound per gallon (US)', 'lb/US gal', LB.div(GAL_US).mul(F(1000)), src('1 lb/US gal = 0.453 592 37 kg ÷ 0.003 785 411 784 m³', SP811))
+      ]
+    },
+    {
+      id: 'flow', label: 'Flow rate', from: 'lmin', to: 'gpm', // base: liter per minute
+      units: [
+        u('lmin', 'Liter per minute', 'L/min', F(1), src('1 L/min = 0.001 m³ per 60 s', SI)),
+        u('m3h', 'Cubic meter per hour', 'm³/h', F(1000, 60), src('1 m³/h = 1000 L per 60 min', SI)),
+        u('gpm', 'Gallon per minute (US)', 'US gal/min', GAL_US, src('1 US gal/min = 3.785 411 784 L/min', HB44)),
+        u('gpmuk', 'Gallon per minute (UK)', 'UK gal/min', GAL_UK, src('1 UK gal/min = 4.546 09 L/min', UK))
+      ]
     }
   ];
 

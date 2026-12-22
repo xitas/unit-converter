@@ -170,7 +170,17 @@ const TABLE = {
   torque: { base: 'nm', from: 'nm', to: 'lbfft', units: [
     ['nm', 'Newton meter', 'N·m', F(1)],
     ['lbfft', 'Pound-force foot', 'lbf·ft', POUND.mul(GRAVITY).mul(FOOT)],
-    ['lbfin', 'Pound-force inch', 'lbf·in', POUND.mul(GRAVITY).mul(INCH)]] }
+    ['lbfin', 'Pound-force inch', 'lbf·in', POUND.mul(GRAVITY).mul(INCH)]] },
+  density: { base: 'kgm3', from: 'gcm3', to: 'lbft3', units: [
+    ['kgm3', 'Kilogram per cubic meter', 'kg/m³', F(1)],
+    ['gcm3', 'Gram per cubic centimeter', 'g/cm³', q('0.001').div(q('0.01').pow(3))],
+    ['lbft3', 'Pound per cubic foot', 'lb/ft³', POUND.div(FOOT.pow(3))],
+    ['lbgal', 'Pound per gallon (US)', 'lb/US gal', POUND.div(GALLON_US.div(F(1000)))]] },
+  flow: { base: 'lmin', from: 'lmin', to: 'gpm', units: [
+    ['lmin', 'Liter per minute', 'L/min', F(1)],
+    ['m3h', 'Cubic meter per hour', 'm³/h', F(1000).div(F(60))],
+    ['gpm', 'Gallon per minute (US)', 'US gal/min', GALLON_US],
+    ['gpmuk', 'Gallon per minute (UK)', 'UK gal/min', GALLON_UK]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {
@@ -255,7 +265,7 @@ test('a definition written as "1 sym = number base" matches the stored fraction'
   // Where the definition ends in a plain decimal of the base unit, read it
   // and compare: the text shown to people must agree with the data.
   const BASE = { length: 'm', mass: 'kg', volume: 'L', area: 'm²', speed: 'm/s', time: 's', data: 'B', energy: 'J', pressure: 'Pa',
-    frequency: 'Hz', power: 'W', force: 'N', torque: 'N·m' };
+    frequency: 'Hz', power: 'W', force: 'N', torque: 'N·m', density: 'kg/m³', flow: 'L/min' };
   let checked = 0;
   for (const c of Units.categories) {
     const base = BASE[c.id];
