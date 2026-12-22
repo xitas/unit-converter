@@ -121,13 +121,17 @@ const TABLE = {
     ['gib', 'Gibibyte', 'GiB', F(2).pow(30)],
     ['pib', 'Pebibyte', 'PiB', F(2).pow(50)]] },
   energy: { base: 'j', from: 'kcal', to: 'kj', units: [
+    ['ev', 'Electronvolt', 'eV', q('1.602176634').mul(F(10).pow(-19))],   // e × 1 V, e fixed in 2019
     ['j', 'Joule', 'J', F(1)],
     ['kj', 'Kilojoule', 'kJ', F(1000)],
-    ['cal', 'Calorie', 'cal', q('4.184')],
-    ['kcal', 'Kilocalorie', 'kcal', q('4184')],
+    ['ftlbf', 'Foot-pound', 'ft·lbf', FOOT.mul(POUND).mul(GRAVITY)],
+    ['cal', 'Calorie (thermochemical)', 'cal', q('4.184')],
+    ['calit', 'Calorie (international)', 'cal (IT)', q('4.1868')],
+    ['kcal', 'Kilocalorie (thermochemical)', 'kcal', q('4.184').mul(F(1000))],
     ['wh', 'Watt hour', 'Wh', F(3600)],
     ['kwh', 'Kilowatt hour', 'kWh', F(3600000)],
-    ['btu', 'BTU', 'BTU', q('1055.05585262')]] },
+    ['btu', 'BTU (international)', 'BTU', q('1055.05585262')],
+    ['thm', 'Therm (US)', 'thm', q('1.054804e8')]] },
   pressure: { base: 'pa', from: 'bar', to: 'psi', units: [
     ['pa', 'Pascal', 'Pa', F(1)],
     ['kpa', 'Kilopascal', 'kPa', F(1000)],

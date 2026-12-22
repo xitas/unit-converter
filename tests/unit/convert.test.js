@@ -176,3 +176,14 @@ test('known values: data', () => {
   is('8', 'data', 'mbit', 'mb', '1');
   is('1', 'data', 'kb', 'kbit', '8');
 });
+
+test('known values: energy', () => {
+  is('1', 'energy', 'ftlbf', 'j', '1.3558179483314004');
+  is('1', 'energy', 'kcal', 'cal', '1000');
+  is('1', 'energy', 'calit', 'j', '4.1868');
+  is('1', 'energy', 'kwh', 'wh', '1000');
+  is('1', 'energy', 'ev', 'j', '1.602176634e-19');
+  is('1', 'energy', 'thm', 'j', '105480400');
+  // 1 therm = 29.300 111… kWh, a repeating decimal: exactly 105 480 400 ÷ 3 600 000.
+  assert.ok(conv('1', 'energy', 'thm', 'kwh').eq(Fraction(105480400, 3600000)));
+});

@@ -37,6 +37,7 @@ var Units = (function () {
   const GAL_US = q('3.785411784'); // L, 231 in³
   const GAL_UK = q('4.54609');     // L, imperial gallon
   const HG = q('13595.1');         // kg/m³, conventional density of mercury
+  const BTU = q('1055.05585262');  // J, International Table BTU
 
   const categories = [
     {
@@ -190,14 +191,22 @@ var Units = (function () {
     {
       id: 'energy', label: 'Energy', from: 'kcal', to: 'kj', // base: joule
       units: [
+        u('ev', 'Electronvolt', 'eV', q('1.602176634e-19'), src('1 eV = 1.602 176 634 × 10⁻¹⁹ J', SI,
+          { note: 'Exact since 2019, when the SI fixed the elementary charge.' })),
         u('j', 'Joule', 'J', F(1), src('The SI unit of energy', SI)),
         u('kj', 'Kilojoule', 'kJ', F(1000), src('1 kJ = 1000 J', SI)),
-        u('cal', 'Calorie', 'cal', q('4.184'), src('1 cal (thermochemical) = 4.184 J', SP811)),
-        u('kcal', 'Kilocalorie', 'kcal', F(4184), src('1 kcal = 1000 cal (thermochemical) = 4184 J', SP811,
+        u('ftlbf', 'Foot-pound', 'ft·lbf', FT.mul(LB).mul(GN), src('1 ft·lbf = 0.3048 m × 0.453 592 37 kg × 9.806 65 m/s² = 1.355 817 948 331 400 4 J', SP811)),
+        u('cal', 'Calorie (thermochemical)', 'cal', q('4.184'), src('1 cal = 4.184 J', SP811,
+          { note: 'The thermochemical calorie. Food labels use the kilocalorie.' })),
+        u('calit', 'Calorie (international)', 'cal (IT)', q('4.1868'), src('1 cal (IT) = 4.1868 J', SP811,
+          { note: 'The International Table calorie, used in engineering and steam tables.' })),
+        u('kcal', 'Kilocalorie (thermochemical)', 'kcal', F(4184), src('1 kcal = 1000 cal = 4184 J', SP811,
           { note: 'The food "Calorie".' })),
         u('wh', 'Watt hour', 'Wh', F(3600), src('1 Wh = 1 W × 3600 s = 3600 J', SI)),
-        u('kwh', 'Kilowatt hour', 'kWh', q('3.6e6'), src('1 kWh = 3.6 MJ', SI)),
-        u('btu', 'BTU', 'BTU', q('1055.05585262'), src('1 BTU (International Table) = 1055.055 852 62 J', SP811))
+        u('kwh', 'Kilowatt hour', 'kWh', q('3.6e6'), src('1 kWh = 3.6 MJ = 3 600 000 J', SI)),
+        u('btu', 'BTU (international)', 'BTU', BTU, src('1 BTU (International Table) = 1055.055 852 62 J', SP811)),
+        u('thm', 'Therm (US)', 'thm', q('105480400'), src('1 therm (US) = 105 480 400 J', SP811,
+          { note: 'Used to bill natural gas in the US.' }))
       ]
     },
     {
