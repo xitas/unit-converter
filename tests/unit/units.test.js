@@ -22,6 +22,7 @@ const MILE = q('1609.344');      // m
 const POUND = q('0.45359237');   // kg
 const GRAVITY = q('9.80665');    // m/s²
 const GALLON_US = INCH.pow(3).mul(F(231)).mul(F(1000)); // L, 231 in³
+const GALLON_UK = q('4.54609');  // L, UK Weights and Measures Act 1985
 
 /* [id, name, symbol, exact factor in base units]. */
 const TABLE = {
@@ -60,15 +61,22 @@ const TABLE = {
     ['k', 'Kelvin', 'K', F(1)]] },
   volume: { base: 'l', from: 'l', to: 'gal', units: [
     ['ml', 'Milliliter', 'mL', q('0.001')],
+    ['cm3', 'Cubic centimeter', 'cm³', q('0.01').pow(3).mul(F(1000))],
     ['l', 'Liter', 'L', F(1)],
     ['m3', 'Cubic meter', 'm³', F(1000)],
-    ['tsp', 'Teaspoon (US)', 'tsp', GALLON_US.div(F(768))],
-    ['tbsp', 'Tablespoon (US)', 'tbsp', GALLON_US.div(F(256))],
-    ['floz', 'Fluid ounce (US)', 'fl oz', GALLON_US.div(F(128))],
-    ['cup', 'Cup (US)', 'cup', GALLON_US.div(F(16))],
-    ['pt', 'Pint (US)', 'pt', GALLON_US.div(F(8))],
-    ['qt', 'Quart (US)', 'qt', GALLON_US.div(F(4))],
-    ['gal', 'Gallon (US)', 'gal', GALLON_US]] },
+    ['in3', 'Cubic inch', 'in³', INCH.pow(3).mul(F(1000))],
+    ['ft3', 'Cubic foot', 'ft³', FOOT.pow(3).mul(F(1000))],
+    ['tsp', 'Teaspoon (US)', 'US tsp', GALLON_US.div(F(768))],
+    ['tbsp', 'Tablespoon (US)', 'US tbsp', GALLON_US.div(F(256))],
+    ['floz', 'Fluid ounce (US)', 'US fl oz', GALLON_US.div(F(128))],
+    ['cup', 'Cup (US)', 'US cup', GALLON_US.div(F(16))],
+    ['pt', 'Pint (US)', 'US pt', GALLON_US.div(F(8))],
+    ['qt', 'Quart (US)', 'US qt', GALLON_US.div(F(4))],
+    ['gal', 'Gallon (US)', 'US gal', GALLON_US],
+    ['flozuk', 'Fluid ounce (UK)', 'UK fl oz', GALLON_UK.div(F(160))], // 1/20 UK pint
+    ['ptuk', 'Pint (UK)', 'UK pt', GALLON_UK.div(F(8))],
+    ['qtuk', 'Quart (UK)', 'UK qt', GALLON_UK.div(F(4))],
+    ['galuk', 'Gallon (UK)', 'UK gal', GALLON_UK]] },
   area: { base: 'm2', from: 'm2', to: 'ft2', units: [
     ['mm2', 'Square millimeter', 'mm²', q('1e-6')],
     ['cm2', 'Square centimeter', 'cm²', q('1e-4')],

@@ -35,6 +35,7 @@ var Units = (function () {
   const LB = q('0.45359237');      // kg, international pound
   const GN = q('9.80665');         // m/s², standard gravity
   const GAL_US = q('3.785411784'); // L, 231 in³
+  const GAL_UK = q('4.54609');     // L, imperial gallon
   const HG = q('13595.1');         // kg/m³, conventional density of mercury
 
   const categories = [
@@ -103,17 +104,25 @@ var Units = (function () {
     },
     {
       id: 'volume', label: 'Volume', from: 'l', to: 'gal', // base: liter
+      // US and UK units share names, so both are always marked.
       units: [
         u('ml', 'Milliliter', 'mL', q('0.001'), src('1 mL = 0.001 L', SI)),
+        u('cm3', 'Cubic centimeter', 'cm³', q('0.001'), src('1 cm³ = 1 mL = 0.001 L', SI)),
         u('l', 'Liter', 'L', F(1), src('1 L = 1 dm³ = 0.001 m³', SI)),
         u('m3', 'Cubic meter', 'm³', F(1000), src('1 m³ = 1000 L', SI)),
-        u('tsp', 'Teaspoon (US)', 'tsp', GAL_US.div(F(768)), src('1 tsp = 1/3 tbsp = 4.928 921 593 75 mL', HB44)),
-        u('tbsp', 'Tablespoon (US)', 'tbsp', GAL_US.div(F(256)), src('1 tbsp = 1/2 fl oz = 14.786 764 781 25 mL', HB44)),
-        u('floz', 'Fluid ounce (US)', 'fl oz', GAL_US.div(F(128)), src('1 fl oz = 1/128 gal = 29.573 529 562 5 mL', HB44)),
-        u('cup', 'Cup (US)', 'cup', GAL_US.div(F(16)), src('1 cup = 8 fl oz = 236.588 236 5 mL', HB44)),
-        u('pt', 'Pint (US)', 'pt', GAL_US.div(F(8)), src('1 pt = 1/8 gal = 473.176 473 mL', HB44)),
-        u('qt', 'Quart (US)', 'qt', GAL_US.div(F(4)), src('1 qt = 1/4 gal = 0.946 352 946 L', HB44)),
-        u('gal', 'Gallon (US)', 'gal', GAL_US, src('1 gal = 231 in³ = 3.785 411 784 L', HB44))
+        u('in3', 'Cubic inch', 'in³', IN.pow(3).mul(F(1000)), src('1 in³ = (0.0254 m)³ = 0.016 387 064 L', SP811)),
+        u('ft3', 'Cubic foot', 'ft³', FT.pow(3).mul(F(1000)), src('1 ft³ = (0.3048 m)³ = 28.316 846 592 L', SP811)),
+        u('tsp', 'Teaspoon (US)', 'US tsp', GAL_US.div(F(768)), src('1 US tsp = 1/3 US tbsp = 0.004 928 921 593 75 L', HB44)),
+        u('tbsp', 'Tablespoon (US)', 'US tbsp', GAL_US.div(F(256)), src('1 US tbsp = 1/2 US fl oz = 0.014 786 764 781 25 L', HB44)),
+        u('floz', 'Fluid ounce (US)', 'US fl oz', GAL_US.div(F(128)), src('1 US fl oz = 1/128 US gal = 0.029 573 529 562 5 L', HB44)),
+        u('cup', 'Cup (US)', 'US cup', GAL_US.div(F(16)), src('1 US cup = 8 US fl oz = 0.236 588 236 5 L', HB44)),
+        u('pt', 'Pint (US)', 'US pt', GAL_US.div(F(8)), src('1 US pt = 1/8 US gal = 0.473 176 473 L', HB44)),
+        u('qt', 'Quart (US)', 'US qt', GAL_US.div(F(4)), src('1 US qt = 1/4 US gal = 0.946 352 946 L', HB44)),
+        u('gal', 'Gallon (US)', 'US gal', GAL_US, src('1 US gal = 231 in³ = 3.785 411 784 L', HB44)),
+        u('flozuk', 'Fluid ounce (UK)', 'UK fl oz', GAL_UK.div(F(160)), src('1 UK fl oz = 1/160 UK gal = 0.028 413 062 5 L', UK)),
+        u('ptuk', 'Pint (UK)', 'UK pt', GAL_UK.div(F(8)), src('1 UK pt = 1/8 UK gal = 0.568 261 25 L', UK)),
+        u('qtuk', 'Quart (UK)', 'UK qt', GAL_UK.div(F(4)), src('1 UK qt = 1/4 UK gal = 1.136 522 5 L', UK)),
+        u('galuk', 'Gallon (UK)', 'UK gal', GAL_UK, src('1 UK gal = 4.546 09 L', UK))
       ]
     },
     {

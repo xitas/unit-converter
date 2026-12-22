@@ -145,3 +145,16 @@ test('known values: mass', () => {
   is('1', 'mass', 'tonuk', 'tonus', '1.12');
   is('1', 'mass', 'mg', 'ug', '1000');
 });
+
+test('known values: volume, with US and UK units kept apart', () => {
+  is('1', 'volume', 'galuk', 'l', '4.54609');
+  is('1', 'volume', 'gal', 'l', '3.785411784');
+  is('1', 'volume', 'galuk', 'ptuk', '8');
+  is('1', 'volume', 'ptuk', 'flozuk', '20');
+  is('1', 'volume', 'in3', 'cm3', '16.387064');
+  is('1', 'volume', 'ft3', 'in3', '1728');
+  is('1', 'volume', 'gal', 'in3', '231');
+  // 1 UK gal ≈ 1.20095 US gal, exactly 4.54609 ÷ 3.785411784.
+  assert.ok(conv('1', 'volume', 'galuk', 'gal').eq(q('4.54609').div(q('3.785411784'))));
+  assert.equal(conv('1', 'volume', 'galuk', 'gal').toNumber().toFixed(5), '1.20095');
+});
