@@ -56,7 +56,51 @@ var Convert = (function () {
      Compared exactly, in the unit's own scale. */
   const belowAbsoluteZero = (v, u) => u.zero !== undefined && v.lt(u.zero);
 
-  return { toBase, fromBase, convert, belowAbsoluteZero };
+  /* The category's message when a value is negative but can't be (such as
+     fuel economy), or null. */
+  const negativeProblem = (v, category) => (category.nonNegative && v.sign() < 0 ? category.nonNegative : null);
+
+  /* The mixed units to show a unit's value in: the category's chain that
+     starts with the unit (lb → lb + oz), else the first that contains it
+     (in → ft + in), or null. */
+  function mixedChain(category, unit) {
+    const chains = category.mixed || [];
+    return chains.find((c) => c[0] === unit) || chains.find((c) => c.includes(unit)) || null;
+  }
+
+  /* Splits a value in unit `from` into whole numbers of each unit in
+     `chain` (largest first) and an exact remainder in the last one.
+     roundLast(remainder) may round the remainder for display; a rounded
+     remainder that reaches the next unit up carries over (11.9999 in
+     becomes 1 ft 0 in). Returns { negative, parts: [{ unit, value }],
+     exact }, where exact says the remainder needed no rounding. */
+  function split(value, from, chain, roundLast) {
+    const last = chain[chain.length - 1];
+    const sizes = chain.map((u) => convert(F.ONE, u, last)); // in units of `last`
+    let rest = convert(value.abs(), from, last);
+    const counts = [];
+    for (let i = 0; i < chain.length - 1; i++) {
+      const q = rest.div(sizes[i]);
+      const n = F(q.n / q.d); // whole number, rounded down (q ≥ 0)
+      counts.push(n);
+      rest = rest.sub(n.mul(sizes[i]));
+    }
+    const shown = roundLast ? roundLast(rest) : rest;
+    let lastValue = shown;
+    // Carry a rounded-up remainder into the larger units.
+    for (let i = chain.length - 2; i >= 0; i--) {
+      const unitSize = i === chain.length - 2 ? sizes[i] : sizes[i].div(sizes[i + 1]);
+      const current = i === chain.length - 2 ? lastValue : counts[i + 1];
+      if (current.cmp(unitSize) < 0) break;
+      if (i === chain.length - 2) lastValue = lastValue.sub(unitSize);
+      else counts[i + 1] = counts[i + 1].sub(unitSize);
+      counts[i] = counts[i].add(F.ONE);
+    }
+    const parts = counts.map((n, i) => ({ unit: chain[i], value: n })).concat([{ unit: last, value: lastValue }]);
+    return { negative: value.sign() < 0, parts, exact: shown.eq(rest) };
+  }
+
+  return { toBase, fromBase, convert, belowAbsoluteZero, negativeProblem, mixedChain, split };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Convert;

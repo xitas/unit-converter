@@ -10,17 +10,21 @@ var NumberText = (function () {
   /* Writes a value (a Fraction, or a Number) to N significant digits and
      drops trailing zeros. Rounding is half away from zero on the exact
      value: 0.125 to 2 digits is 0.13, and -2.5 to 1 digit is -3.
-     `decimal` is the decimal separator, '.' (the default) or ','. Null,
-     NaN and infinities give ''. */
-  function fmt(x, digits, decimal) {
-    const text = plainOrExponent(x, digits);
+     `decimal` is the decimal separator, '.' (the default) or ','.
+     `style` is the number style:
+       'auto'        plain from 1e-6 up to 1e15, exponent notation outside
+       'plain'       always plain (0.000000012, 120000000000000000)
+       'scientific'  always one digit before the point (1.2e+4)
+       'engineering' exponents in steps of 3 (12e+3, 120e-9)
+     Null, NaN and infinities give ''. */
+  function fmt(x, digits, decimal, style) {
+    const text = styled(x, digits, STYLES.includes(style) ? style : 'auto');
     return decimal === ',' ? text.replace('.', ',') : text;
   }
 
-  /* Plain numbers from 1e-6 up to (not including) 1e15, exponent notation
-     outside that range. The notation is chosen after rounding, so a value
-     that rounds up to 1e15 is written like 1e15 itself. */
-  function plainOrExponent(x, digits) {
+  const STYLES = ['auto', 'plain', 'scientific', 'engineering'];
+
+  function styled(x, digits, style) {
     if (x === null || x === undefined) return '';
     if (!F.isFraction(x)) {
       if (!isFinite(x)) return '';
@@ -31,13 +35,53 @@ var NumberText = (function () {
     const d = r.digits.replace(/0+$/, '');
     const e = r.exponent;
     const sign = r.negative ? '-' : '';
-    if (e >= 15 || e < -6) {
-      return sign + d[0] + (d.length > 1 ? '.' + d.slice(1) : '') + 'e' + (e < 0 ? '-' : '+') + Math.abs(e);
-    }
-    if (e < 0) return sign + '0.' + '0'.repeat(-e - 1) + d;
+    // The notation is chosen after rounding, so a value that rounds up to
+    // 1e15 is written like 1e15 itself.
+    if (style === 'plain' || (style === 'auto' && e < 15 && e >= -6)) return sign + plainText(d, e);
+    // Engineering: the exponent is a multiple of 3, with 1 to 3 digits
+    // before the point.
+    const shift = style === 'engineering' ? e - 3 * Math.floor(e / 3) : 0;
+    const exp = e - shift;
+    const int = d.slice(0, shift + 1).padEnd(shift + 1, '0');
+    const frac = d.slice(shift + 1);
+    return sign + int + (frac ? '.' + frac : '') + 'e' + (exp < 0 ? '-' : '+') + Math.abs(exp);
+  }
+
+  /* Significant digits `d` with the first in the 10^e place, written out. */
+  function plainText(d, e) {
+    if (e < 0) return '0.' + '0'.repeat(-e - 1) + d;
     const int = d.slice(0, e + 1).padEnd(e + 1, '0');
     const frac = d.slice(e + 1);
-    return sign + int + (frac ? '.' + frac : '');
+    return int + (frac ? '.' + frac : '');
+  }
+
+  /* The nearest fraction with a denominator of 2, 4, 8, 16, 32 or 64 (the
+     nearest 1/64, reduced), for units people measure in fractions. Returns
+     { text, exact, off } where text is like "3 3/16" or "-1/2", exact
+     says whether it is the exact value, and off is the difference
+     (value − fraction) as a Fraction. Halves of 1/64 round away from zero. */
+  function nearestFraction(x, maxDenominator) {
+    const den = BigInt(maxDenominator || 64);
+    const scaled = x.mul(F(den));
+    const r = scaled.abs();
+    let n = r.n / r.d;
+    if ((r.n % r.d) * BigInt(2) >= r.d) n += BigInt(1);
+    if (scaled.sign() < 0) n = -n;
+    const approx = F(n, den);
+    const neg = approx.sign() < 0;
+    const a = approx.abs();
+    const whole = a.n / a.d;
+    const rest = a.sub(F(whole));
+    let text = rest.isZero() ? String(whole) : (whole ? whole + ' ' : '') + rest.n + '/' + rest.d;
+    if (neg) text = '-' + text;
+    return { text, exact: approx.eq(x), off: x.sub(approx) };
+  }
+
+  /* "= 3 3/16 in" when exact, else "≈ 3 3/16 in, off by 0.0002". */
+  function fractionNote(x, sym, decimal) {
+    const f = nearestFraction(x, 64);
+    if (f.exact) return '= ' + f.text + ' ' + sym;
+    return '\u2248 ' + f.text + ' ' + sym + ', off by ' + fmt(f.off.abs(), 2, decimal);
   }
 
   /* The decimal separator of a language, such as 'en-US' or 'de-DE', from
@@ -127,7 +171,7 @@ var NumberText = (function () {
     return r.value !== undefined ? r.value : null;
   }
 
-  return { format: fmt, read, parse, decimalFor };
+  return { format: fmt, read, parse, decimalFor, STYLES, nearestFraction, fractionNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = NumberText;

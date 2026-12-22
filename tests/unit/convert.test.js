@@ -163,8 +163,14 @@ test('known values: area and time', () => {
   is('1', 'area', 'yd2', 'ft2', '9');
   is('4840', 'area', 'yd2', 'ac', '1');
   is('1', 'time', 'mo', 'd', '30.436875');
-  is('12', 'time', 'mo', 'd', '365.2425');
+  is('12', 'time', 'mo', 'yr', '1');           // 12 average months = 1 average year, exactly
+  is('1', 'time', 'yr', 'd', '365.2425');
+  is('400', 'time', 'yr', 'd', '146097');      // one Gregorian 400-year cycle
+  is('1', 'time', 'yrj', 'd', '365.25');
+  is('1', 'time', 'yrj', 's', '31557600');
   is('1', 'time', 'dec', 'yr', '10');
+  // The light-year is a Julian year of light travel, not an average year.
+  is('1', 'length', 'ly', 'm', String(299792458 * 31557600));
   is('1', 'time', 'usec', 'nsec', '1000');
   is('1', 'time', 's', 'nsec', '1000000000');
 });
@@ -257,7 +263,6 @@ test('known values: fuel economy, with L/100 km as the reciprocal', () => {
   assert.ok(conv('10', 'fuel', 'l100km', 'mpg').eq(q('378.5411784').div(q('1.609344')).div(q('10'))));
   // Round trip through the reciprocal is exact.
   assert.ok(Convert.convert(conv('7.3', 'fuel', 'l100km', 'mpguk'), unit('fuel', 'mpguk'), unit('fuel', 'l100km')).eq(q('7.3')));
-  is('-5', 'fuel', 'l100km', 'kml', '-20');
 });
 
 test('zero fuel economy can\'t be converted to or from L/100 km', () => {
@@ -268,4 +273,45 @@ test('zero fuel economy can\'t be converted to or from L/100 km', () => {
   is('0', 'fuel', 'l100km', 'l100km', '0');
   assert.equal(Convert.toBase(unit('fuel', 'l100km'), q('0')), null);
   assert.equal(Convert.fromBase(unit('fuel', 'l100km'), q('0')), null);
+});
+
+test('fuel economy can\'t be negative; other categories can be', () => {
+  const fuel = Units.categories.find((c) => c.id === 'fuel');
+  assert.equal(Convert.negativeProblem(q('-5'), fuel), 'Fuel economy can\u2019t be negative.');
+  assert.equal(Convert.negativeProblem(q('-0.000001'), fuel), 'Fuel economy can\u2019t be negative.');
+  assert.equal(Convert.negativeProblem(q('0'), fuel), null);
+  assert.equal(Convert.negativeProblem(q('5'), fuel), null);
+  for (const c of Units.categories) {
+    if (c.id !== 'fuel') assert.equal(Convert.negativeProblem(q('-5'), c), null, c.id);
+  }
+});
+
+test('mixed units: the chain for a unit, and an exact split', () => {
+  const cat = (id) => Units.categories.find((c) => c.id === id);
+  const chain = (c, id) => (Convert.mixedChain(cat(c), unit(c, id)) || []).map((u) => u.id).join('+');
+  assert.equal(chain('length', 'ft'), 'ft+in');
+  assert.equal(chain('length', 'in'), 'ft+in');
+  assert.equal(chain('length', 'm'), '');
+  assert.equal(chain('mass', 'lb'), 'lb+oz');
+  assert.equal(chain('mass', 'oz'), 'lb+oz');
+  assert.equal(chain('mass', 'st'), 'st+lb');
+  assert.equal(chain('time', 'min'), 'h+min+s');
+  assert.equal(chain('volume', 'cup'), '');
+
+  const split = (v, c, id, round) => {
+    const r = Convert.split(q(v), unit(c, id), Convert.mixedChain(cat(c), unit(c, id)), round);
+    return (r.negative ? '-' : '') + r.parts.map((p) => p.value + ' ' + p.unit.id).join(' ') + (r.exact ? '' : ' (rounded)');
+  };
+  assert.equal(split('5.25', 'length', 'ft'), '5 ft 3 in');
+  assert.equal(split('63', 'length', 'in'), '5 ft 3 in');
+  assert.equal(split('-5.25', 'length', 'ft'), '-5 ft 3 in');
+  assert.equal(split('3661', 'time', 's'), '1 h 1 min 1 s');
+  assert.equal(split('2.25', 'mass', 'lb'), '2 lb 4 oz');
+  assert.equal(split('1.5', 'mass', 'st'), '1 st 7 lb');
+  assert.equal(split('1/3', 'length', 'ft'), '0 ft 4 in');
+  assert.equal(split('0.1', 'length', 'ft'), '0 ft 6/5 in');            // exact remainder
+  // A rounded remainder that reaches the next unit carries over.
+  const to4 = (x) => Fraction.parse(x.toNumber().toPrecision(4));
+  assert.equal(split('11.99999', 'length', 'in', to4), '1 ft 0 in (rounded)');
+  assert.equal(split('3599.99999', 'time', 's', to4), '1 h 0 min 0 s (rounded)');
 });

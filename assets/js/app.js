@@ -1,6 +1,6 @@
 /* The page UI: reads and writes the DOM, nothing else.
-   Uses Theme, Fraction, Units, Convert, NumberText and Settings, which load
-   before it. Values are exact Fractions; rounding is only for display.
+   Uses Theme, Fraction, Units, Convert, NumberText, Search, Expression and
+   Settings, which load before it. Values are exact Fractions; rounding is only for display.
    Exposes one global, App. */
 var App = (function () {
   'use strict';
@@ -8,7 +8,6 @@ var App = (function () {
   const CATEGORIES = Units.categories;
   const convert = Convert.convert;
   const fmt = NumberText.format;
-  const read = NumberText.read;
 
   /* ---------- Elements and state ---------- */
   const $ = (id) => document.getElementById(id);
@@ -24,12 +23,28 @@ var App = (function () {
   const resultsTitle = $('resultsTitle');
   const precSel = $('precision');
   const decimalSel = $('decimal');
+  const styleSel = $('style');
+  const fractionsBox = $('fractions');
+  const mixedBox = $('mixed');
+  const favoriteBtn = $('favorite');
+  const favRow = $('favRow');
+  const favList = $('favList');
+  const recentRow = $('recentRow');
+  const recentList = $('recentList');
+  const extraEl = $('toExtra');
   const copyBtn = $('copy');
+  const copyLinkBtn = $('copyLink');
+  const linkNote = $('linkNote');
   const errorEl = { from: $('fromError'), to: $('toError') };
   const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
   const noteEl = { from: $('fromNote'), to: $('toNote') };
 
   let cat = CATEGORIES[0];
+  let favorites = [];
+  let recent = [];
+  let lastPair = null;   // the pair shown last, to notice when it changes
+  let started = false;   // pairs shown while starting up aren't "used"
+  let passing = false;   // a category's default pair on the way to another pair
 
   /* The source of truth: the box typed in last, the exact number in it
      and the text as typed (null when the text is only a display of the
@@ -42,7 +57,7 @@ var App = (function () {
   /* The decimal separator, '.' or ','. Auto follows the browser's language. */
   const browserDecimal = NumberText.decimalFor(navigator.languages && navigator.languages[0] || navigator.language);
   const decimal = () => (decimalSel.value === 'comma' ? ',' : decimalSel.value === 'period' ? '.' : browserDecimal);
-  const show = (n) => fmt(n, digits(), decimal());
+  const show = (n) => fmt(n, digits(), decimal(), styleSel.value);
   const unitById = (id) => cat.units.find((u) => u.id === id);
   /* "Mile (mi)", or "Mile per gallon (US) – mpg (US)" when the symbol has
      brackets of its own. */
@@ -55,9 +70,12 @@ var App = (function () {
   const exact = (v, a, b) => (a === b ? v : convert(v, a, b));
 
   /* Sets the source from text typed in a box. */
+  /* Math and mixed units are read in the box's unit, so the text is read
+     again whenever that unit changes (see update). */
   function typed(side, text) {
-    const r = read(text, decimal());
-    source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null };
+    const unit = unitById(box(side) === fromVal ? fromSel.value : toSel.value);
+    const r = Expression.read(text, { decimal: decimal(), category: cat, unit });
+    source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null, note: r.note || null };
   }
 
   /* Why the source can't be converted, or null. Checked on every update,
@@ -68,6 +86,8 @@ var App = (function () {
     const s = u[source.side];
     const o = u[other(source.side)];
     if (source.value === null) return null;
+    const negative = Convert.negativeProblem(source.value, cat);
+    if (negative) return negative;
     if (Convert.belowAbsoluteZero(source.value, s)) {
       const zero = (s.zero.sign() < 0 ? '\u2212' : '') + fmt(s.zero.abs(), 10, decimal());
       return 'Below absolute zero (' + zero + ' ' + s.sym + ')';
@@ -91,7 +111,10 @@ var App = (function () {
 
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
-  const save = () => Settings.save({ cat: cat.id, prec: precSel.value, decimal: decimalSel.value });
+  const save = () => Settings.save({
+    cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value,
+    fractions: fractionsBox.checked, mixed: mixedBox.checked, favorites, recent
+  });
 
   /* ---------- Rendering ---------- */
   function renderCategories() {
@@ -149,8 +172,9 @@ var App = (function () {
       btn.type = 'button';
       if (unit === u.to) btn.className = 'is-to';
       else if (unit === u.from) btn.className = 'is-from';
-      btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
+      btn.innerHTML = '<span class="name"></span><span class="tag"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
+      btn.querySelector('.tag').textContent = unit === u.to ? 'To' : unit === u.from ? 'From' : '';
       const value = vals.from === null ? null : exact(source.value, s, unit);
       btn.querySelector('.num').textContent = value === null ? '—' : show(value);
       btn.querySelector('.sym').textContent = unit.sym;
@@ -161,6 +185,7 @@ var App = (function () {
   }
 
   function update() {
+    if (source.text !== null) typed(source.side, source.text);
     const u = units();
     const vals = values();
     const side = source.side;
@@ -172,15 +197,104 @@ var App = (function () {
     const why = problem();
     box(side).setAttribute('aria-invalid', String(why !== null));
     box(o).setAttribute('aria-invalid', 'false');
-    errorEl[side].textContent = why || '';
+    // Under the box typed in: why it can't be read, or how it was read.
+    const note = !why && source.note && source.value !== null ? 'Read as ' + show(source.value) + ' ' + u[side].sym : '';
+    errorEl[side].textContent = why || note;
+    errorEl[side].classList.toggle('is-note', !why && note !== '');
     errorEl[o].textContent = '';
+    errorEl[o].classList.remove('is-note');
 
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;
     copyBtn.disabled = vals.to === null;
+    extraEl.textContent = extra(u.to, vals.to);
     renderInfo(u);
     renderResults(u, vals);
+    notePair(u);
   }
+
+  /* ---------- Favorites and recent pairs ---------- */
+  const pairOf = (u) => ({ c: cat.id, from: u.from.id, to: u.to.id });
+
+  /* Called on every update: a newly shown pair goes to the top of Recent. */
+  function notePair(u) {
+    const pair = pairOf(u);
+    const changed = !lastPair || lastPair.c !== pair.c || lastPair.from !== pair.from || lastPair.to !== pair.to;
+    lastPair = pair;
+    if (changed && started && !passing) {
+      recent = Settings.addRecent(recent, pair);
+      save();
+    }
+    renderPairs();
+  }
+
+  function renderPairs() {
+    const current = lastPair;
+    const fav = current && Settings.isFavorite(favorites, current);
+    favoriteBtn.setAttribute('aria-pressed', String(!!fav));
+    favoriteBtn.querySelector('.star').textContent = fav ? '\u2605' : '\u2606';
+    if (current) {
+      const c = CATEGORIES.find((x) => x.id === current.c);
+      const f = c.units.find((x) => x.id === current.from);
+      const t = c.units.find((x) => x.id === current.to);
+      favoriteBtn.setAttribute('aria-label', (fav ? 'Remove ' : 'Save ') + f.name + ' to ' + t.name + (fav ? ' from favorites' : ' as a favorite'));
+    }
+    fillPairs(favList, favRow, favorites);
+    fillPairs(recentList, recentRow, recent);
+  }
+
+  function fillPairs(list, row, pairs) {
+    list.innerHTML = '';
+    for (const p of pairs) {
+      const c = CATEGORIES.find((x) => x.id === p.c);
+      const f = c.units.find((x) => x.id === p.from);
+      const t = c.units.find((x) => x.id === p.to);
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = f.sym + ' \u2192 ' + t.sym;
+      b.setAttribute('aria-label', c.label + ': ' + f.name + ' to ' + t.name);
+      b.addEventListener('click', () => usePair(p));
+      li.appendChild(b);
+      list.appendChild(li);
+    }
+    row.hidden = pairs.length === 0;
+  }
+
+  /* Switches category without noting its default pair as used. */
+  function switchTo(c) {
+    if (c === cat) return;
+    passing = true;
+    setCategory(c);
+    passing = false;
+    lastPair = null; // so the pair set next counts, even if it is the default
+  }
+
+  function usePair(p) {
+    switchTo(CATEGORIES.find((x) => x.id === p.c));
+    fromSel.value = p.from;
+    toSel.value = p.to;
+    update();
+  }
+
+  /* The result again, when switched on: as the nearest fraction for units
+     people measure in fractions ("≈ 3 3/16 in, off by 0.0002"), and in
+     mixed units ("= 5 ft 3 in"). One line each. */
+  function extra(unit, value) {
+    if (value === null) return '';
+    const lines = [];
+    if (fractionsBox.checked && unit.fractions) lines.push(NumberText.fractionNote(value, unit.sym, decimal()));
+    const chain = mixedBoxChain(unit);
+    if (chain) {
+      // The last part is rounded as the page rounds everything else.
+      const r = Convert.split(value, unit, chain, (v) => NumberText.parse(show(v), decimal()));
+      const parts = r.parts.slice(r.parts.findIndex((p, i) => !p.value.isZero() || i === r.parts.length - 1));
+      const text = parts.map((p) => show(p.value) + ' ' + p.unit.sym).join(' ');
+      lines.push((r.exact ? '= ' : '\u2248 ') + (r.negative ? '-' : '') + text);
+    }
+    return lines.join('\n');
+  }
+  const mixedBoxChain = (unit) => (mixedBox.checked ? Convert.mixedChain(cat, unit) : null);
 
   /* The note behind the ⓘ button: "1 ft = 0.3048 m exactly. Source: …". */
   function sourceText(unit) {
@@ -245,6 +359,9 @@ var App = (function () {
   fromSel.addEventListener('change', update);
   toSel.addEventListener('change', update);
   precSel.addEventListener('change', () => { update(); save(); });
+  styleSel.addEventListener('change', () => { update(); save(); });
+  fractionsBox.addEventListener('change', () => { update(); save(); });
+  mixedBox.addEventListener('change', () => { update(); save(); });
   // Typed text is read again with the new separator.
   decimalSel.addEventListener('change', () => {
     if (source.text !== null) typed(source.side, source.text);
@@ -269,14 +386,15 @@ var App = (function () {
     update();
   });
 
-  // One timer for the label, restarted by each click, so every click gets
-  // the full message.
-  let copyTimer = null;
-  function copyLabel(text, ms) {
-    clearTimeout(copyTimer);
-    copyBtn.textContent = text;
-    copyTimer = setTimeout(() => { copyBtn.textContent = 'Copy result'; }, ms);
+  // One timer per button for its label, restarted by each click, so every
+  // click gets the full message.
+  const labelTimers = new Map();
+  function flashLabel(btn, text, rest, ms) {
+    clearTimeout(labelTimers.get(btn));
+    btn.textContent = text;
+    labelTimers.set(btn, setTimeout(() => { btn.textContent = rest; }, ms));
   }
+  const copyLabel = (text, ms) => flashLabel(copyBtn, text, 'Copy result', ms);
 
   copyBtn.addEventListener('click', () => {
     const text = toVal.value + ' ' + unitById(toSel.value).sym;
@@ -290,6 +408,155 @@ var App = (function () {
       navigator.clipboard.writeText(text).then(done, fallback);
     } catch (e) { fallback(); }
   });
+
+  /* ---------- Search (a combobox: arrow keys, Enter and Escape) ---------- */
+  const searchEl = $('search');
+  const searchList = $('searchList');
+  let found = [];   // [{ kind: 'quick' | 'unit' | 'error', … }]
+  let active = -1;
+
+  function renderSearch() {
+    const text = searchEl.value;
+    found = [];
+    const q = Expression.quick(text, { decimal: decimal() });
+    if (q && q.error) found.push({ kind: 'error', label: q.error });
+    else if (q) found.push({ kind: 'quick', q, label: q.left + ' = ' + show(q.result) + ' ' + q.to.sym });
+    for (const r of Search.find(text)) {
+      found.push({ kind: 'unit', category: r.category, unit: r.unit, label: label(r.unit), where: r.category.label });
+    }
+    active = found.findIndex((f) => f.kind !== 'error');
+    searchList.innerHTML = '';
+    found.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.id = 'searchOption' + i;
+      li.setAttribute('role', 'option');
+      li.className = f.kind;
+      li.textContent = f.label;
+      if (f.where) {
+        const where = document.createElement('span');
+        where.className = 'where';
+        where.textContent = f.where;
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(where);
+      }
+      if (f.kind === 'error') li.setAttribute('aria-disabled', 'true');
+      // Keep focus in the box while choosing with the mouse.
+      li.addEventListener('mousedown', (e) => e.preventDefault());
+      li.addEventListener('click', () => { if (f.kind !== 'error') choose(i); });
+      searchList.appendChild(li);
+    });
+    const open = found.length > 0;
+    searchList.hidden = !open;
+    searchEl.setAttribute('aria-expanded', String(open));
+    markActive();
+  }
+
+  function markActive() {
+    Array.from(searchList.children).forEach((li, i) => {
+      li.classList.toggle('active', i === active);
+      li.setAttribute('aria-selected', String(i === active));
+    });
+    if (active >= 0) {
+      searchEl.setAttribute('aria-activedescendant', 'searchOption' + active);
+      searchList.children[active].scrollIntoView({ block: 'nearest' });
+    } else searchEl.removeAttribute('aria-activedescendant');
+  }
+
+  function closeSearch() {
+    found = [];
+    active = -1;
+    searchList.hidden = true;
+    searchList.innerHTML = '';
+    searchEl.setAttribute('aria-expanded', 'false');
+    searchEl.removeAttribute('aria-activedescendant');
+  }
+
+  /* A quick conversion sets both units and the From text; a unit becomes
+     the From unit, in its category. */
+  function choose(i) {
+    const f = found[i];
+    if (!f || f.kind === 'error') return;
+    if (f.kind === 'quick') {
+      switchTo(f.q.category);
+      fromSel.value = f.q.from.id;
+      toSel.value = f.q.to.id;
+      typed('from', f.q.left);
+      update();
+      searchEl.value = '';
+      closeSearch();
+      return;
+    }
+    switchTo(f.category);
+    fromSel.value = f.unit.id;
+    if (toSel.value === f.unit.id) toSel.value = cat.to !== f.unit.id ? cat.to : cat.from;
+    update();
+    searchEl.value = '';
+    closeSearch();
+    fromVal.focus();
+  }
+
+  searchEl.addEventListener('input', renderSearch);
+  searchEl.addEventListener('keydown', (e) => {
+    const selectable = found.map((f, i) => (f.kind === 'error' ? -1 : i)).filter((i) => i >= 0);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!found.length) { renderSearch(); return; }
+      e.preventDefault();
+      if (!selectable.length) return;
+      const at = selectable.indexOf(active);
+      const next = e.key === 'ArrowDown' ? (at + 1) % selectable.length : (at - 1 + selectable.length) % selectable.length;
+      active = selectable[next];
+      markActive();
+    } else if (e.key === 'Enter') {
+      if (active >= 0) { e.preventDefault(); choose(active); }
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (found.length) closeSearch(); else searchEl.value = '';
+    }
+  });
+  searchEl.addEventListener('blur', closeSearch);
+
+  favoriteBtn.addEventListener('click', () => {
+    favorites = Settings.toggleFavorite(favorites, lastPair);
+    save();
+    renderPairs();
+  });
+  $('clearRecent').addEventListener('click', () => {
+    recent = [];
+    save();
+    renderPairs();
+    favoriteBtn.focus();
+  });
+
+  /* ---------- Share links ---------- */
+  /* Only this button makes a link; typing never changes the address. */
+  copyLinkBtn.addEventListener('click', () => {
+    const u = units();
+    const hash = Link.make({ category: cat, from: u.from, to: u.to, value: values().from });
+    const url = location.href.split('#')[0] + '#' + hash;
+    const done = () => { linkNote.textContent = ''; flashLabel(copyLinkBtn, 'Link copied', 'Copy link', 1500); };
+    const fallback = () => { linkNote.textContent = 'Copy this link: ' + url; };
+    try {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  /* Opens the conversion in the address hash, if any. */
+  function openLink() {
+    const link = Link.parse(location.hash);
+    if (!link) return;
+    linkNote.textContent = Link.note(link);
+    if (link.category && link.category !== cat) {
+      passing = true;
+      setCategory(link.category);
+      passing = false;
+    }
+    if (link.from) fromSel.value = link.from.id;
+    if (link.to) toSel.value = link.to.id;
+    if (fromSel.value === toSel.value) toSel.value = cat.to !== fromSel.value ? cat.to : cat.from;
+    if (link.value) source = { side: 'from', text: null, value: link.value, error: null, note: null };
+    update();
+  }
+  window.addEventListener('hashchange', openLink);
 
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');
@@ -310,12 +577,19 @@ var App = (function () {
   const saved = load();
   precSel.value = saved.prec;
   decimalSel.value = saved.decimal;
+  styleSel.value = saved.style;
+  fractionsBox.checked = saved.fractions;
+  mixedBox.checked = saved.mixed;
+  favorites = saved.favorites;
+  recent = saved.recent;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();
   fillSelects();
   typed('from', fromVal.value);
   update();
+  openLink();
+  started = true;
 
   /* update redraws the page; values gives the exact numbers behind both
      boxes as fraction text such as '1/10' (for tests and debugging). */

@@ -41,6 +41,8 @@
 }
 
 * { box-sizing: border-box; }
+/* The hidden attribute always wins over a display rule. */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -110,22 +112,61 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .icon-btn:hover .tip, .icon-btn:focus-visible .tip { visibility: visible; }
 .theme.tips-off .tip { visibility: hidden; }
 
-/* The chosen item: filled, plus a bar under the label, so it never relies
-   on color alone. */
+/* The chosen item: a solid inverted fill, at least 3:1 against the
+   unselected items (checked in design.spec.js), plus aria-pressed. */
 .cats button[aria-pressed="true"], .theme button[aria-pressed="true"] {
-  position: relative;
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
 }
-.cats button[aria-pressed="true"]::after, .theme button[aria-pressed="true"]::after {
-  content: "";
+
+/* Search: an input with a list of units found under it */
+.visually-hidden {
   position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: 4px;
-  border-bottom: 2px solid currentColor;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
+.search { position: relative; }
+.search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search-list {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.search-list li { padding: 8px 10px; border-radius: 4px; cursor: pointer; }
+.search-list li .where { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.search-list li.quick { font-family: var(--font-code); font-weight: 500; }
+.search-list li[aria-disabled="true"] { cursor: default; color: var(--fg); }
+/* The active option is inverted, like a selected item. */
+.search-list li.active { background: var(--accent); color: var(--accent-fg); }
+.search-list li.active .where { color: var(--accent-fg); }
 
 /* Category chips: wrapped on wide screens, one scrolling row on phones */
 .cats-wrap { position: relative; }
@@ -143,6 +184,21 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .cats-wrap::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
 .cats-wrap::after { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
 .cats-wrap.more-left::before, .cats-wrap.more-right::after { opacity: 1; }
+
+/* What a share link had that was ignored, or a link to copy by hand */
+.link-note { margin: 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+.link-note:empty { display: none; }
+
+/* Favorites and recent pairs */
+.pairs { display: flex; flex-direction: column; gap: 6px; }
+.pairs:not(:has(.pair-row:not([hidden]))) { display: none; }
+.pair-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pair-title { flex: none; width: 72px; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.pair-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.pair-list button { height: 28px; padding: 0 10px; font-family: var(--font-code); font-size: 12px; }
+.link-btn { flex: none; height: 28px; padding: 0 8px; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.btn-plain { height: 32px; padding: 0 12px; }
+.btn-plain[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
 /* Converter card */
 .converter {
@@ -195,6 +251,13 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* Why the input is invalid, in text, under the box. */
 .error { margin: -2px 0 0; font-size: 13px; font-weight: 500; color: var(--fg); }
 .error:empty { display: none; }
+/* How typed math or units were read ("Read as 5.25 ft"): not an error. */
+.error.is-note { font-weight: 400; color: var(--muted); }
+/* The result as a fraction or in mixed units, under the To box. */
+.extra { margin: -2px 0 0; font-family: var(--font-code); font-size: 13px; color: var(--fg); white-space: pre-line; }
+.extra:empty { display: none; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 
 .swap {
   width: 40px;
@@ -210,7 +273,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* Formula bar */
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .formula { margin: 0; min-width: 0; font-family: var(--font-code); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 2px; }
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .field select, .btn { height: 32px; padding: 0 12px; }
 .btn { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -243,7 +307,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   text-align: left;
   font-weight: 400;
 }
-.results .name { font-size: 12px; color: var(--muted); grid-column: 1 / -1; }
+.results .name { font-size: 12px; color: var(--muted); }
+/* "From" and "To" in the list, so they don't rely on border and fill alone. */
+.results .tag { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg); }
 .results .num {
   font-family: var(--font-code);
   font-size: 15px;
@@ -257,6 +323,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .foot { color: var(--muted); font-size: 12px; }
 
 @media (max-width: 640px) {
+  .pair-list { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
+  .pair-list button { flex: none; }
+  .pair-title { width: auto; }
   /* The padding leaves room for the focus outline, which a scrolling
      row would otherwise clip; the negative margin keeps the layout. */
   .cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 40px; padding: 4px; margin: -4px; }

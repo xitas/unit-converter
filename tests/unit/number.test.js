@@ -281,3 +281,59 @@ test('decimalFor finds the separator of a language', () => {
   assert.equal(decimalFor('not a language'), '.');
   assert.equal(decimalFor(undefined), decimalFor(Intl.NumberFormat().resolvedOptions().locale));
 });
+
+/* ---------- Number styles ---------- */
+
+test('number styles: auto, plain, scientific and engineering', () => {
+  const q = Fraction.parse;
+  const all = (v, digits) => NumberText.STYLES.map((s) => format(q(v), digits || 6, '.', s));
+  assert.deepEqual(NumberText.STYLES, ['auto', 'plain', 'scientific', 'engineering']);
+  assert.deepEqual(all('12345'), ['12345', '12345', '1.2345e+4', '12.345e+3']);
+  assert.deepEqual(all('0.00012'), ['0.00012', '0.00012', '1.2e-4', '120e-6']);
+  assert.deepEqual(all('1.5e-7'), ['1.5e-7', '0.00000015', '1.5e-7', '150e-9']);
+  assert.deepEqual(all('6.02214076e23'), ['6.02214e+23', '602214000000000000000000', '6.02214e+23', '602.214e+21']);
+  assert.deepEqual(all('1'), ['1', '1', '1e+0', '1e+0']);
+  assert.deepEqual(all('-0.000999999'), ['-0.000999999', '-0.000999999', '-9.99999e-4', '-999.999e-6']);
+  assert.deepEqual(all('1e15'), ['1e+15', '1000000000000000', '1e+15', '1e+15']);
+  assert.deepEqual(all('0'), ['0', '0', '0', '0']);
+  // Rounding happens first: 999.9996 to 6 digits is 1000.
+  assert.deepEqual(all('999.9996'), ['1000', '1000', '1e+3', '1e+3']);
+  // Engineering always keeps 1 to 3 digits before the point.
+  for (const v of ['1', '10', '100', '1000', '0.1', '0.01', '0.001', '123456000', '0.000045']) {
+    const text = format(q(v), 6, '.', 'engineering');
+    const [mantissa, exp] = text.split('e');
+    assert.ok(Number(exp) % 3 === 0, text);
+    assert.ok(Math.abs(Number(mantissa)) >= 1 && Math.abs(Number(mantissa)) < 1000, text);
+    assert.ok(NumberText.parse(text).eq(q(v)), text + ' reads back');
+  }
+  assert.equal(format(q('12345'), 6, ',', 'engineering'), '12,345e+3');
+  assert.equal(format(q('12345'), 6, '.', 'unknown'), format(q('12345'), 6), 'an unknown style is auto');
+});
+
+/* ---------- Fractions ---------- */
+
+test('nearest fraction: the nearest 1/64, reduced, with how far off it is', () => {
+  const q = Fraction.parse;
+  const f = (v) => NumberText.nearestFraction(q(v));
+  assert.deepEqual([f('3.1875').text, f('3.1875').exact], ['3 3/16', true]);
+  assert.deepEqual([f('0.5').text, f('0.25').text, f('0.125').text, f('1/64').text], ['1/2', '1/4', '1/8', '1/64']);
+  assert.equal(f('12').text, '12');
+  assert.equal(f('-1.25').text, '-1 1/4');
+  assert.equal(f('3.1877').text, '3 3/16');
+  assert.ok(f('3.1877').off.eq(q('0.0002')));
+  assert.equal(f('1/3').text, '21/64');
+  assert.ok(f('1/3').off.eq(q('1/3').sub(q('21/64'))));
+  // An exact half of 1/64 rounds away from zero.
+  assert.equal(f('1/128').text, '1/64');
+  assert.equal(f('-1/128').text, '-1/64');
+  assert.equal(f('1/256').text, '0');
+  assert.equal(f('63/64').text, '63/64');
+  assert.equal(f('0.999').text, '1');
+});
+
+test('fraction note: "=" when exact, "≈ … off by …" when not', () => {
+  const q = Fraction.parse;
+  assert.equal(NumberText.fractionNote(q('3.1875'), 'in'), '= 3 3/16 in');
+  assert.equal(NumberText.fractionNote(q('3.1877'), 'in'), '≈ 3 3/16 in, off by 0.0002');
+  assert.equal(NumberText.fractionNote(q('0.33'), 'US cup', ','), '≈ 21/64 US cup, off by 0,0019');
+});

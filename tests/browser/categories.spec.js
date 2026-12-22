@@ -27,6 +27,10 @@ test('fuel economy converts L/100 km to mpg, and zero is explained, not infinite
   await expect(app.locator('#results .num')).toHaveText(['—', '—', '—', '—']);
   await expect(app.locator('body')).not.toContainText('Infinity');
 
+  await app.locator('#fromValue').fill('-5');
+  await expect(app.locator('#fromError')).toHaveText('Fuel economy can’t be negative.');
+  await expect(app.locator('#toValue')).toHaveValue('');
+
   // Typing a fuel economy in To works the other way round.
   await app.locator('#toValue').fill('47.0429');
   await expect(app.locator('#fromValue')).toHaveValue('5');

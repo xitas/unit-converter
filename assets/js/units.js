@@ -62,7 +62,7 @@ var Units = (function () {
         u('au', 'Astronomical unit', 'au', F(149597870700), src('1 au = 149 597 870 700 m', IAU)),
         u('ly', 'Light-year', 'ly', F(299792458).mul(q('365.25')).mul(F(86400)),
           src('1 ly = 299 792 458 m/s × 365.25 d = 9 460 730 472 580 800 m', IAU,
-            { note: 'The distance light travels in a vacuum in one Julian year (365.25 days).' }))
+            { note: 'The distance light travels in a vacuum in one Julian year (365.25 days, not the average calendar year).' }))
       ]
     },
     {
@@ -167,10 +167,12 @@ var Units = (function () {
         u('wk', 'Week', 'wk', F(604800), src('1 wk = 7 d = 604 800 s', ISO8601)),
         u('mo', 'Month (average)', 'mo', q('30.436875').mul(F(86400)), src('1 mo = 30.436 875 d = 2 629 746 s', ISO8601,
           { note: 'An average month: 365.2425 days (the average Gregorian calendar year) ÷ 12. Calendar months have 28 to 31 days.' })),
-        u('yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400)), src('1 yr = 365.25 d (Julian year)', IAU,
-          { note: 'The Julian year used in astronomy. A common calendar year has 365 days.' })),
-        u('dec', 'Decade', 'dec', q('3652.5').mul(F(86400)), src('1 decade = 10 yr = 3652.5 d = 315 576 000 s', IAU,
-          { note: 'Ten years of 365.25 days.' }))
+        u('yr', 'Year (average)', 'yr', q('365.2425').mul(F(86400)), src('1 yr = 365.2425 d = 31 556 952 s', ISO8601,
+          { note: 'The average Gregorian calendar year: 97 leap years in every 400. 12 average months make exactly one year. A common calendar year has 365 days.' })),
+        u('yrj', 'Julian year', 'a', q('365.25').mul(F(86400)), src('1 a = 365.25 d = 31 557 600 s', IAU,
+          { note: 'Used in astronomy: the light-year is defined with it.' })),
+        u('dec', 'Decade', 'dec', q('3652.425').mul(F(86400)), src('1 decade = 10 yr = 3652.425 d = 315 569 520 s', ISO8601,
+          { note: 'Ten average Gregorian years.' }))
       ]
     },
     {
@@ -317,6 +319,8 @@ var Units = (function () {
     },
     {
       id: 'fuel', label: 'Fuel economy', from: 'l100km', to: 'mpg', // base: kilometer per liter
+      // A distance per fuel (or fuel per distance) can't be below zero.
+      nonNegative: 'Fuel economy can\u2019t be negative.',
       // L/100 km measures fuel per distance, the others distance per fuel:
       // it is `reciprocal` (base = 100 ÷ value), so 0 can't be converted.
       units: [
@@ -329,6 +333,79 @@ var Units = (function () {
       ]
     }
   ];
+
+  /* Other names and spellings people type, by category and unit id (the
+     unit's own name, plural and symbol are always understood too). */
+  const ALIASES = {
+    length: {
+      nm: ['nanometre'], um: ['um', 'micron', 'microns', 'micrometre'], mm: ['millimetre'], cm: ['centimetre'],
+      m: ['metre', 'metres'], km: ['kilometre', 'kilometres', 'kms', 'klick'], mil: ['thou', 'mils'],
+      in: ['inch', 'inches', '"'], ft: ['feet', "'"], yd: ['yards'], fur: ['furlongs'], mi: ['miles'],
+      nmi: ['nautical miles', 'nm (nautical)'], au: ['AU'], ly: ['lightyear', 'light year', 'light years']
+    },
+    mass: {
+      ug: ['ug', 'mcg', 'microgramme'], mg: ['milligramme'], g: ['gramme', 'grammes'], kg: ['kilo', 'kilos', 'kilogramme'],
+      t: ['tonne', 'tonnes', 'metric ton'], gr: ['grains'], ct: ['carats'], oz: ['ounces'], lb: ['lbs', 'pounds'],
+      st: ['stones'], tonus: ['short ton', 'short tons'], tonuk: ['long ton', 'long tons']
+    },
+    temperature: {
+      c: ['c', 'celsius', 'centigrade', 'degc', 'deg c'], f: ['f', 'fahrenheit', 'degf', 'deg f'], k: ['k', 'kelvins']
+    },
+    volume: {
+      ml: ['millilitre', 'millilitres'], cm3: ['cc', 'cm3'], l: ['litre', 'litres', 'liters', 'ltr', 'l'], m3: ['m3', 'cubic metre'],
+      in3: ['in3', 'cu in'], ft3: ['ft3', 'cu ft'], tsp: ['tsp', 'teaspoons'], tbsp: ['tbsp', 'tablespoons'],
+      floz: ['fl oz', 'fluid ounces'], cup: ['cup', 'cups'], pt: ['pint', 'pints'], qt: ['quart', 'quarts'],
+      gal: ['gal', 'gallon', 'gallons', 'us gallon'], flozuk: ['imperial fluid ounce'], ptuk: ['imperial pint'],
+      qtuk: ['imperial quart'], galuk: ['imperial gallon', 'uk gallon']
+    },
+    area: {
+      mm2: ['mm2'], cm2: ['cm2'], m2: ['m2', 'sq m', 'square metre', 'square metres'], ha: ['hectares'],
+      km2: ['km2', 'sq km'], in2: ['in2', 'sq in'], ft2: ['ft2', 'sq ft', 'sqft'], yd2: ['yd2', 'sq yd'],
+      ac: ['acres'], mi2: ['mi2', 'sq mi']
+    },
+    speed: {
+      ms: ['mps', 'metres per second'], kmh: ['kph', 'kmph', 'km/hr', 'kmh'], mph: ['mi/h'], kn: ['knot', 'knots', 'kt', 'kts'],
+      fts: ['fps']
+    },
+    time: {
+      nsec: ['nanoseconds'], usec: ['us', 'microseconds'], msec: ['msec', 'milliseconds'], s: ['sec', 'secs', 'seconds'],
+      min: ['mins', 'minutes'], h: ['hr', 'hrs', 'hour', 'hours'], d: ['day', 'days'], wk: ['week', 'weeks'],
+      mo: ['month', 'months'], yr: ['year', 'years', 'y'], yrj: ['julian years'], dec: ['decades']
+    },
+    data: { b: ['byte', 'bytes'], bit: ['bits'], kib: ['kib'], mib: ['mib'], gib: ['gib'], pib: ['pib'] },
+    energy: { j: ['joules'], kcal: ['calories (food)', 'food calories'], kwh: ['kw h'], btu: ['btus'], ev: ['ev'] },
+    pressure: { pa: ['pascals'], hpa: ['mbar', 'millibar', 'millibars'], psi: ['psi'], mmhg: ['mm hg'], inhg: ['in hg'], atm: ['atmospheres'] },
+    angle: { deg: ['deg', 'degree', 'degrees'], rad: ['radians'], grad: ['grad', 'gradians'], turn: ['turns', 'revolution', 'revolutions'] },
+    frequency: { hz: ['hz'], rpm: ['rpm'] },
+    power: { w: ['watts'], kw: ['kilowatts'], hp: ['bhp'], ps: ['metric horsepower'] },
+    force: { n: ['newtons'], lbf: ['pound force'], kgf: ['kilopond'] },
+    torque: { nm: ['nm', 'newton metre'], lbfft: ['ft lb', 'ft-lb', 'lb ft'], lbfin: ['in lb', 'in-lb'] },
+    density: {},
+    flow: { lmin: ['lpm', 'l/min'], gpm: ['gpm'] },
+    datarate: { bits: ['bps'], kbits: ['kbps'], mbits: ['mbps'], gbits: ['gbps'] },
+    fuel: { kml: ['kmpl', 'km/l'], l100km: ['l/100km', 'l/100 km'], mpg: ['mpg', 'miles per gallon'], mpguk: ['imperial mpg'] }
+  };
+  for (const c of categories) {
+    for (const unit of c.units) unit.aliases = (ALIASES[c.id] && ALIASES[c.id][unit.id]) || [];
+  }
+
+  /* Mixed units for results, largest first: ft + in, lb + oz, st + lb and
+     h + min + s. */
+  const MIXED = { length: [['ft', 'in']], mass: [['lb', 'oz'], ['st', 'lb']], time: [['h', 'min', 's']] };
+  for (const c of categories) {
+    c.mixed = (MIXED[c.id] || []).map((ids) => ids.map((id) => c.units.find((x) => x.id === id)));
+  }
+
+  /* Units people measure in fractions (3/16 in, 1/2 cup): the page can
+     show the nearest 1/64 for these. */
+  const FRACTIONS = {
+    length: ['in', 'ft', 'yd', 'mi'],
+    mass: ['oz', 'lb'],
+    volume: ['tsp', 'tbsp', 'floz', 'cup', 'pt', 'qt', 'gal', 'flozuk', 'ptuk', 'qtuk', 'galuk']
+  };
+  for (const c of categories) {
+    for (const unit of c.units) unit.fractions = !!(FRACTIONS[c.id] && FRACTIONS[c.id].includes(unit.id));
+  }
 
   return { categories, SOURCES, PI };
 })();

@@ -14,10 +14,13 @@ const SCRIPTS = [
   ['assets/js/units.js', 'Units'],
   ['assets/js/convert.js', 'Convert'],
   ['assets/js/number.js', 'NumberText'],
+  ['assets/js/search.js', 'Search'],
+  ['assets/js/expression.js', 'Expression'],
+  ['assets/js/link.js', 'Link'],
   ['assets/js/settings.js', 'Settings'],
   ['assets/js/app.js', 'App']
 ];
-const PURE = SCRIPTS.slice(0, 5);
+const PURE = SCRIPTS.slice(0, -1); // all but app.js
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 

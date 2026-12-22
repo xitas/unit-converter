@@ -1,6 +1,7 @@
 'use strict';
-// Contrast in both themes: text meets WCAG AA (4.5:1), and control
-// borders meet 3:1 against what surrounds them (WCAG 1.4.11).
+// Contrast in both themes: text meets WCAG AA (4.5:1), control borders
+// meet 3:1 against what surrounds them (WCAG 1.4.11), and a selected
+// item's fill meets 3:1 against the unselected ones.
 const { test, expect, animationsDone, colorScheme } = require('./fixtures.js');
 
 /* Runs in the page: every visible text and every control border, with its
@@ -45,17 +46,36 @@ function measureContrast() {
     if (parseFloat(s.borderTopWidth) === 0) continue;
     borders.push({ el: name(el), ratio: ratio(rgba(s.borderTopColor), backgroundOf(el.parentElement)) });
   }
-  return { text, borders };
+  // A selected item (aria-pressed) against an unselected one in its group:
+  // the fill must stand out at 3:1, and the text on it meet AA.
+  const selected = [];
+  for (const group of document.querySelectorAll('#categories, #theme')) {
+    const on = group.querySelector('[aria-pressed="true"]');
+    const off = group.querySelector('[aria-pressed="false"]');
+    if (!on || !off || !visible(on)) continue;
+    const onBg = rgba(getComputedStyle(on).backgroundColor);
+    selected.push({
+      el: group.id,
+      fill: ratio(onBg, rgba(getComputedStyle(off).backgroundColor)),
+      text: ratio(rgba(getComputedStyle(on).color), onBg),
+      underline: getComputedStyle(on, '::after').content
+    });
+  }
+  return { text, borders, selected };
 }
 
 for (const scheme of ['light', 'dark']) {
   test('text and control borders have enough contrast in ' + scheme + ' mode', async ({ app }) => {
     await colorScheme(app, scheme);
-    for (const state of ['default', 'invalid input', 'source note open']) {
+    for (const state of ['default', 'invalid input', 'source note open', 'search open']) {
       if (state === 'invalid input') await app.locator('#fromValue').fill('abc');
       if (state === 'source note open') await app.locator('#fromInfo').click();
+      if (state === 'search open') await app.locator('#search').fill('gal');
       await animationsDone(app);
-      const { text, borders } = await app.evaluate(measureContrast);
+      const { text, borders, selected } = await app.evaluate(measureContrast);
+      expect(selected.map((x) => x.el)).toEqual(['theme', 'categories']);
+      expect(selected.filter((x) => x.fill < 3 || x.text < 4.5), state + ': selected items').toEqual([]);
+      expect(selected.map((x) => x.underline), 'no underline under selected items').toEqual(['none', 'none']);
       expect(text.length).toBeGreaterThan(20);
       expect(borders.length).toBeGreaterThan(10);
       expect(text.filter((t) => t.ratio < 4.5), state + ': text below 4.5:1').toEqual([]);
