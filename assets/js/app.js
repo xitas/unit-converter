@@ -13,6 +13,7 @@ var App = (function () {
   /* ---------- Elements and state ---------- */
   const $ = (id) => document.getElementById(id);
   const catsEl = $('categories');
+  const catsWrap = $('catsWrap');
   const fromVal = $('fromValue');
   const toVal = $('toValue');
   const fromSel = $('fromUnit');
@@ -100,6 +101,19 @@ var App = (function () {
       b.addEventListener('click', () => setCategory(c));
       catsEl.appendChild(b);
     });
+    // In the scrolling row on phones, keep the chosen chip in view.
+    const chosen = catsEl.querySelector('[aria-pressed="true"]');
+    if (catsEl.scrollWidth > catsEl.clientWidth) {
+      catsEl.scrollLeft = Math.max(0, chosen.offsetLeft - catsEl.offsetLeft - (catsEl.clientWidth - chosen.offsetWidth) / 2);
+    }
+    updateFades();
+  }
+
+  /* Fade the edge of the chip row where more chips are hidden. */
+  function updateFades() {
+    const end = catsEl.scrollWidth - catsEl.clientWidth;
+    catsWrap.classList.toggle('more-left', catsEl.scrollLeft > 1);
+    catsWrap.classList.toggle('more-right', end > 1 && catsEl.scrollLeft < end - 1);
   }
 
   function fillSelects() {
@@ -221,6 +235,8 @@ var App = (function () {
   }
 
   /* ---------- Events ---------- */
+  catsEl.addEventListener('scroll', updateFades, { passive: true });
+  window.addEventListener('resize', updateFades);
   fromVal.addEventListener('input', () => { typed('from', fromVal.value); update(); });
   toVal.addEventListener('input', () => { typed('to', toVal.value); update(); });
   fromSel.addEventListener('change', update);
