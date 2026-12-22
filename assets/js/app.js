@@ -331,6 +331,112 @@ var App = (function () {
     } catch (e) { fallback(); }
   });
 
+  /* ---------- Search (a combobox: arrow keys, Enter and Escape) ---------- */
+  const searchEl = $('search');
+  const searchList = $('searchList');
+  let found = [];   // [{ kind: 'quick' | 'unit' | 'error', … }]
+  let active = -1;
+
+  function renderSearch() {
+    const text = searchEl.value;
+    found = [];
+    const q = Expression.quick(text, { decimal: decimal() });
+    if (q && q.error) found.push({ kind: 'error', label: q.error });
+    else if (q) found.push({ kind: 'quick', q, label: q.left + ' = ' + show(q.result) + ' ' + q.to.sym });
+    for (const r of Search.find(text)) {
+      found.push({ kind: 'unit', category: r.category, unit: r.unit, label: label(r.unit), where: r.category.label });
+    }
+    active = found.findIndex((f) => f.kind !== 'error');
+    searchList.innerHTML = '';
+    found.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.id = 'searchOption' + i;
+      li.setAttribute('role', 'option');
+      li.className = f.kind;
+      li.textContent = f.label;
+      if (f.where) {
+        const where = document.createElement('span');
+        where.className = 'where';
+        where.textContent = f.where;
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(where);
+      }
+      if (f.kind === 'error') li.setAttribute('aria-disabled', 'true');
+      // Keep focus in the box while choosing with the mouse.
+      li.addEventListener('mousedown', (e) => e.preventDefault());
+      li.addEventListener('click', () => { if (f.kind !== 'error') choose(i); });
+      searchList.appendChild(li);
+    });
+    const open = found.length > 0;
+    searchList.hidden = !open;
+    searchEl.setAttribute('aria-expanded', String(open));
+    markActive();
+  }
+
+  function markActive() {
+    Array.from(searchList.children).forEach((li, i) => {
+      li.classList.toggle('active', i === active);
+      li.setAttribute('aria-selected', String(i === active));
+    });
+    if (active >= 0) {
+      searchEl.setAttribute('aria-activedescendant', 'searchOption' + active);
+      searchList.children[active].scrollIntoView({ block: 'nearest' });
+    } else searchEl.removeAttribute('aria-activedescendant');
+  }
+
+  function closeSearch() {
+    found = [];
+    active = -1;
+    searchList.hidden = true;
+    searchList.innerHTML = '';
+    searchEl.setAttribute('aria-expanded', 'false');
+    searchEl.removeAttribute('aria-activedescendant');
+  }
+
+  /* A quick conversion sets both units and the From text; a unit becomes
+     the From unit, in its category. */
+  function choose(i) {
+    const f = found[i];
+    if (!f || f.kind === 'error') return;
+    if (f.kind === 'quick') {
+      if (f.q.category !== cat) setCategory(f.q.category);
+      fromSel.value = f.q.from.id;
+      toSel.value = f.q.to.id;
+      typed('from', f.q.left);
+      update();
+      searchEl.value = '';
+      closeSearch();
+      return;
+    }
+    if (f.category !== cat) setCategory(f.category);
+    fromSel.value = f.unit.id;
+    if (toSel.value === f.unit.id) toSel.value = cat.to !== f.unit.id ? cat.to : cat.from;
+    update();
+    searchEl.value = '';
+    closeSearch();
+    fromVal.focus();
+  }
+
+  searchEl.addEventListener('input', renderSearch);
+  searchEl.addEventListener('keydown', (e) => {
+    const selectable = found.map((f, i) => (f.kind === 'error' ? -1 : i)).filter((i) => i >= 0);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!found.length) { renderSearch(); return; }
+      e.preventDefault();
+      if (!selectable.length) return;
+      const at = selectable.indexOf(active);
+      const next = e.key === 'ArrowDown' ? (at + 1) % selectable.length : (at - 1 + selectable.length) % selectable.length;
+      active = selectable[next];
+      markActive();
+    } else if (e.key === 'Enter') {
+      if (active >= 0) { e.preventDefault(); choose(active); }
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (found.length) closeSearch(); else searchEl.value = '';
+    }
+  });
+  searchEl.addEventListener('blur', closeSearch);
+
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');
   const themeButtons = Array.from(themeEl.querySelectorAll('button[data-choice]'));

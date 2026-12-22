@@ -240,7 +240,47 @@ var Expression = (function () {
     }
   }
 
-  return { read, MAX_LENGTH };
+  // The separator word, between spaces that stay free for the next match
+  // ("5 in in cm" has two candidates).
+  const QUICK = /(?<=\s)(?:to|in|into|as|->|\u2192|=)(?=\s)/gi;
+
+  /* A quick conversion typed in the search box, such as "5 km to mi",
+     "100 f in c" or "5 ft 3 in to cm". Returns null when the text isn't
+     one, { error } when it is but can't be done, or { category, from,
+     to, amount, result, left }: amount is in the From unit, result in
+     the To unit, and left is the text before the separator. */
+  function quick(text, options) {
+    const o = options || {};
+    const t = String(text).trim();
+    if (!t || t.length > MAX_LENGTH) return null;
+    let found = null;
+    let separators = 0;
+    for (const m of t.matchAll(QUICK)) {
+      separators++;
+      const left = t.slice(0, m.index).trim();
+      const right = t.slice(m.index + m[0].length).trim();
+      if (!left || !right || !/\d/.test(left)) continue;
+      const targets = S.lookupAll(right);
+      if (!targets.length) continue;
+      for (const { category, unit: to } of targets) {
+        const r = read(left, { category, unit: to, decimal: o.decimal });
+        if (r.value === undefined || !r.units) {
+          if (r.error && !found) found = { error: r.error };
+          continue;
+        }
+        const from = r.units[0];
+        const amount = from === to ? r.value : Conv.convert(r.value, to, from);
+        return { category, from, to, amount, result: r.value, left };
+      }
+      // Both sides name units, but never in the same category.
+      const leftUnit = left.replace(/^[^\p{L}°µ'"]*/u, '').trim();
+      const shared = S.lookupAll(leftUnit).some((x) => targets.some((y) => y.category === x.category));
+      if (S.lookupAll(leftUnit).length && !shared) found = { error: leftUnit + ' and ' + right + ' measure different things.' };
+    }
+    return separators ? found : null;
+  }
+
+  return { read, quick, MAX_LENGTH };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Expression;

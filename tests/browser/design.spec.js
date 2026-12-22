@@ -67,9 +67,10 @@ function measureContrast() {
 for (const scheme of ['light', 'dark']) {
   test('text and control borders have enough contrast in ' + scheme + ' mode', async ({ app }) => {
     await colorScheme(app, scheme);
-    for (const state of ['default', 'invalid input', 'source note open']) {
+    for (const state of ['default', 'invalid input', 'source note open', 'search open']) {
       if (state === 'invalid input') await app.locator('#fromValue').fill('abc');
       if (state === 'source note open') await app.locator('#fromInfo').click();
+      if (state === 'search open') await app.locator('#search').fill('gal');
       await animationsDone(app);
       const { text, borders, selected } = await app.evaluate(measureContrast);
       expect(selected.map((x) => x.el)).toEqual(['theme', 'categories']);

@@ -136,3 +136,30 @@ test('input that looks like code is rejected, never run', () => {
   const source = fs.readFileSync(path.join(__dirname, '../../assets/js/expression.js'), 'utf8');
   assert.doesNotMatch(source, /\beval\s*\(|new Function|Function\s*\(/);
 });
+
+/* ---------- Quick conversions ---------- */
+
+test('quick conversions: "5 km to mi", "100 f in c" and more', () => {
+  const quick = (t) => {
+    const r = Expression.quick(t);
+    if (r === null || r.error) return r;
+    return [r.category.id, r.from.id, r.to.id, String(r.amount), String(r.result), r.left].join(' | ');
+  };
+  assert.equal(quick('5 km to mi'), 'length | km | mi | 5 | 78125/25146 | 5 km');
+  assert.equal(quick('100 f in c'), 'temperature | f | c | 100 | 340/9 | 100 f');
+  assert.equal(quick('5 in in cm'), 'length | in | cm | 5 | 127/10 | 5 in');
+  assert.equal(quick('5 ft 3 in to cm'), 'length | ft | cm | 21/4 | 8001/50 | 5 ft 3 in');
+  assert.equal(quick('100 kph in mph'), 'speed | kmh | mph | 100 | 781250/12573 | 100 kph');
+  assert.equal(quick('3 cups as ml'), 'volume | cup | ml | 3 | 1419529419/2000000 | 3 cups');
+  assert.equal(quick('2 × 3 km → m'), 'length | km | m | 6 | 6000 | 2 × 3 km');
+  assert.equal(quick('1 gallon = l'), 'volume | gal | l | 1 | 473176473/125000000 | 1 gallon');
+});
+
+test('quick conversions that don\'t apply give null, and impossible ones say why', () => {
+  for (const t of ['', 'km to mi', 'hello', 'mile', '5 km', 'to in to', '5 km to', 'alert(1) to x']) {
+    assert.equal(Expression.quick(t), null, t);
+  }
+  assert.deepEqual(Expression.quick('5 km to lb'), { error: 'km and lb measure different things.' });
+  assert.deepEqual(Expression.quick('0 l/100km to mpg'), { error: '0 l/100km can’t be converted to mpg (US): it would be infinite.' });
+  assert.deepEqual(Expression.quick('5 fot to m'), { error: 'Unknown unit fot — did you mean ft?' });
+});
