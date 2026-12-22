@@ -152,35 +152,39 @@
     <div class="bar">
       <p id="formula" class="formula" role="status" aria-live="polite"></p>
       <div class="bar-actions">
-        <label class="field" for="precision">Precision
-          <select id="precision">
-            <option value="4">4 digits</option>
-            <option value="6" selected>6 digits</option>
-            <option value="8">8 digits</option>
-            <option value="10">10 digits</option>
-          </select>
-        </label>
-        <label class="field" for="decimal">Decimal separator
-          <select id="decimal">
-            <option value="auto" selected>Auto</option>
-            <option value="period">Period (1.5)</option>
-            <option value="comma">Comma (1,5)</option>
-          </select>
-        </label>
-        <label class="field" for="style">Number style
-          <select id="style">
-            <option value="auto" selected>Auto</option>
-            <option value="plain">Plain</option>
-            <option value="scientific">Scientific</option>
-            <option value="engineering">Engineering</option>
-          </select>
-        </label>
-        <label class="check" for="fractions"><input id="fractions" type="checkbox"> Show fractions</label>
-        <label class="check" for="mixed"><input id="mixed" type="checkbox"> Show mixed units</label>
         <button id="favorite" class="btn-plain" type="button" aria-pressed="false"><span aria-hidden="true" class="star">☆</span> Favorite</button>
-        <button id="copy" class="btn" type="button">Copy result</button>
         <button id="copyLink" class="btn-plain" type="button">Copy link</button>
+        <button id="copy" class="btn" type="button">Copy result</button>
       </div>
+    </div>
+
+    <!-- How results are written. -->
+    <div class="options" role="group" aria-label="Display options">
+      <label class="field" for="precision">Precision
+        <select id="precision">
+          <option value="4">4 digits</option>
+          <option value="6" selected>6 digits</option>
+          <option value="8">8 digits</option>
+          <option value="10">10 digits</option>
+        </select>
+      </label>
+      <label class="field" for="decimal">Decimal separator
+        <select id="decimal">
+          <option value="auto" selected>Auto</option>
+          <option value="period">Period (1.5)</option>
+          <option value="comma">Comma (1,5)</option>
+        </select>
+      </label>
+      <label class="field" for="style">Number style
+        <select id="style">
+          <option value="auto" selected>Auto</option>
+          <option value="plain">Plain</option>
+          <option value="scientific">Scientific</option>
+          <option value="engineering">Engineering</option>
+        </select>
+      </label>
+      <label class="check" for="fractions"><input id="fractions" type="checkbox"> Show fractions</label>
+      <label class="check" for="mixed"><input id="mixed" type="checkbox"> Show mixed units</label>
     </div>
 
     <section class="all" aria-labelledby="resultsTitle">

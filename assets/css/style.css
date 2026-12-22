@@ -273,7 +273,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* Formula bar */
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .formula { margin: 0; min-width: 0; font-family: var(--font-code); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 2px; }
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .field select, .btn { height: 32px; padding: 0 12px; }
 .btn { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
