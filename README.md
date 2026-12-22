@@ -10,6 +10,11 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 - **Exact:** every unit is stored as an exact fraction and every conversion is exact, so 1 ft is exactly 12 in and A → B → A always gives back A. Rounding is only for display.
 - **Sources:** the ⓘ button next to a unit shows its definition and where it comes from, such as "1 ft = 0.3048 m exactly. Source: NIST SP 811"
 - **Two-way conversion:** type in either box and the other updates
+- **Math and mixed units in the box:** 2 × (3 + 1), 1/3, 1 1/2, or 5 ft 3 in and 1h 30min, read exactly, with a note saying how it was read and clear messages when it can't be ("Unknown unit fot — did you mean ft?")
+- **Find a unit:** search every category by name, symbol or common spelling (metre, litre, lbs, kph), or type a quick conversion such as 5 km to mi or 100 f in c
+- **Favorites and recent:** save a pair with ☆, and switch back to any of the last 10 pairs in one click
+- **Share links:** Copy link makes a link that opens the same conversion
+- **Number style:** Auto, Plain, Scientific or Engineering; optional fractions for inches and cups (≈ 3 3/16 in, off by 0.0002) and mixed units for results (5 ft 3 in, 1 h 1 min 1 s)
 - **Swap** the two units with one click
 - **Every unit at once:** see the value in all units of the category and click one to use it
 - **Precision control:** 4, 6, 8 or 10 significant digits
@@ -31,7 +36,10 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 │       ├── fraction.js      # Exact fractions with BigInt (global: Fraction)
 │       ├── units.js         # Categories and exact unit definitions, with sources (global: Units)
 │       ├── convert.js       # Conversion through the base unit (global: Convert)
-│       ├── number.js        # Parsing and formatting numbers (global: NumberText)
+│       ├── number.js        # Parsing and formatting numbers, styles and fractions (global: NumberText)
+│       ├── search.js        # Finding units by name, symbol and alias (global: Search)
+│       ├── expression.js    # Reading math, mixed numbers, mixed units and quick conversions (global: Expression)
+│       ├── link.js          # Share links in the address hash (global: Link)
 │       ├── settings.js      # Saving and loading settings (global: Settings)
 │       └── app.js           # Page UI only (global: App)
 ├── tests/
@@ -167,7 +175,9 @@ Add a new category by adding an object with `id`, `label`, the default `from` an
 - Results are rounded to the chosen number of significant digits. Numbers from 0.000001 up to 1e15 are written in full; smaller and larger ones in exponent notation (1.5e-7, 2e+20).
 - Typing: the decimal separator is a period or a comma (your choice). The other one, or a space, may separate thousands in groups of three: 1,234.5 or 1 234.5 with a period, 1.234,5 with a comma. Exponents such as 1e3 work; 0x, 0b and 0o numbers don't.
 - Temperatures below absolute zero are rejected.
-- Only settings are stored in your browser: `unit-converter.settings` (category, precision, decimal separator) and `unit-converter.theme`. Nothing you type is stored or sent.
+- Typed math (+ − × ÷ and parentheses) and mixed units are read by a small parser in `assets/js/expression.js`; text is never run as code. Mixed units are added up and converted to the box's unit.
+- A unit name shared by US and UK units, such as "gallon", means the US one; write "UK gal" or "imperial gallon" for the other.
+- Only settings are stored in your browser: `unit-converter.settings` (category, precision, decimal separator, number style, fractions, mixed units, favorites and recent pairs) and `unit-converter.theme`. Nothing you type is stored or sent; a share link holds a value only when you copy one.
 
 ## Contributing
 
