@@ -314,6 +314,19 @@ var Units = (function () {
         u('mbs', 'Megabyte per second', 'MB/s', q('8e6'), src('1 MB/s = 8 000 000 bit/s', IEC)),
         u('gbs', 'Gigabyte per second', 'GB/s', q('8e9'), src('1 GB/s = 8 000 000 000 bit/s', IEC))
       ]
+    },
+    {
+      id: 'fuel', label: 'Fuel economy', from: 'l100km', to: 'mpg', // base: kilometer per liter
+      // L/100 km measures fuel per distance, the others distance per fuel:
+      // it is `reciprocal` (base = 100 ÷ value), so 0 can't be converted.
+      units: [
+        u('kml', 'Kilometer per liter', 'km/L', F(1), src('Distance in kilometers per liter of fuel', SI)),
+        u('l100km', 'Liter per 100 kilometers', 'L/100 km', F(100), src('x L/100 km = 100 ÷ x km/L', SI,
+          { note: 'Fuel used per distance, the reciprocal of the others: lower is better, and 0 can’t be converted.' }),
+          { reciprocal: true }),
+        u('mpg', 'Mile per gallon (US)', 'mpg (US)', MI.div(GAL_US).div(F(1000)), src('1 mpg (US) = 1.609 344 km ÷ 3.785 411 784 L', HB44)),
+        u('mpguk', 'Mile per gallon (UK)', 'mpg (UK)', MI.div(GAL_UK).div(F(1000)), src('1 mpg (UK) = 1.609 344 km ÷ 4.546 09 L', UK))
+      ]
     }
   ];
 

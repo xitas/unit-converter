@@ -69,7 +69,8 @@ var App = (function () {
       return 'Below absolute zero (' + zero + ' ' + s.sym + ')';
     }
     if (exact(source.value, s, o) === null) {
-      return show(source.value) + ' ' + s.sym + ' can\u2019t be converted to ' + o.sym + '.';
+      // Zero into or out of a reciprocal unit, such as L/100 km.
+      return show(source.value) + ' ' + s.sym + ' can\u2019t be converted to ' + o.sym + ': it would be infinite.';
     }
     return null;
   }

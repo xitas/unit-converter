@@ -189,7 +189,12 @@ const TABLE = {
     ['bs', 'Byte per second', 'B/s', F(8)],
     ['kbs', 'Kilobyte per second', 'kB/s', F(8).mul(F(10).pow(3))],
     ['mbs', 'Megabyte per second', 'MB/s', F(8).mul(F(10).pow(6))],
-    ['gbs', 'Gigabyte per second', 'GB/s', F(8).mul(F(10).pow(9))]] }
+    ['gbs', 'Gigabyte per second', 'GB/s', F(8).mul(F(10).pow(9))]] },
+  fuel: { base: 'kml', from: 'l100km', to: 'mpg', units: [
+    ['kml', 'Kilometer per liter', 'km/L', F(1)],
+    ['l100km', 'Liter per 100 kilometers', 'L/100 km', F(100)],     // reciprocal: km/L = 100 ÷ value
+    ['mpg', 'Mile per gallon (US)', 'mpg (US)', MILE.div(F(1000)).div(GALLON_US)],
+    ['mpguk', 'Mile per gallon (UK)', 'mpg (UK)', MILE.div(F(1000)).div(GALLON_UK)]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {
@@ -304,4 +309,9 @@ test('π is accurate to more than 40 digits, and the radian says it is not exact
   // Every other unit is exact by definition.
   const inexact = Units.categories.flatMap((c) => c.units).filter((u) => !u.source.exact).map((u) => u.id);
   assert.deepEqual(inexact, ['rad']);
+});
+
+test('only L/100 km is reciprocal', () => {
+  const reciprocal = Units.categories.flatMap((c) => c.units).filter((u) => u.reciprocal).map((u) => u.id);
+  assert.deepEqual(reciprocal, ['l100km']);
 });

@@ -245,3 +245,27 @@ test('known values: data rate', () => {
   is('1', 'datarate', 'gbs', 'gbits', '8');
   is('1', 'datarate', 'kbs', 'bits', '8000');
 });
+
+test('known values: fuel economy, with L/100 km as the reciprocal', () => {
+  is('10', 'fuel', 'l100km', 'kml', '10');
+  is('4', 'fuel', 'l100km', 'kml', '25');
+  is('25', 'fuel', 'kml', 'l100km', '4');
+  // 10 L/100 km ≈ 23.5215 mpg (US) ≈ 28.2481 mpg (UK)
+  assert.equal(conv('10', 'fuel', 'l100km', 'mpg').toNumber().toFixed(4), '23.5215');
+  assert.equal(conv('10', 'fuel', 'l100km', 'mpguk').toNumber().toFixed(4), '28.2481');
+  // Exactly: mpg (US) = 100 × 3.785411784 ÷ 1.609344 ÷ (L/100 km)
+  assert.ok(conv('10', 'fuel', 'l100km', 'mpg').eq(q('378.5411784').div(q('1.609344')).div(q('10'))));
+  // Round trip through the reciprocal is exact.
+  assert.ok(Convert.convert(conv('7.3', 'fuel', 'l100km', 'mpguk'), unit('fuel', 'mpguk'), unit('fuel', 'l100km')).eq(q('7.3')));
+  is('-5', 'fuel', 'l100km', 'kml', '-20');
+});
+
+test('zero fuel economy can\'t be converted to or from L/100 km', () => {
+  assert.equal(conv('0', 'fuel', 'l100km', 'mpg'), null);
+  assert.equal(conv('0', 'fuel', 'mpg', 'l100km'), null);
+  assert.equal(conv('0', 'fuel', 'kml', 'l100km'), null);
+  is('0', 'fuel', 'mpg', 'kml', '0');
+  is('0', 'fuel', 'l100km', 'l100km', '0');
+  assert.equal(Convert.toBase(unit('fuel', 'l100km'), q('0')), null);
+  assert.equal(Convert.fromBase(unit('fuel', 'l100km'), q('0')), null);
+});
