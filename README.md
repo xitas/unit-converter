@@ -106,7 +106,19 @@ docker run --rm --ipc=host -v "$PWD:/work" -v /work/node_modules -w /work \
   bash -c "npm ci && npx playwright test"
 ```
 
-In PowerShell, use `${PWD}` instead of `$PWD`, and put the command on one line.
+In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of `docker`. Otherwise Git Bash rewrites `/work` into a Windows path and Docker stops with "the working directory … is invalid":
+
+```bash
+MSYS_NO_PATHCONV=1 docker run --rm --ipc=host -v "$PWD:/work" -v /work/node_modules -w /work \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
+  bash -c "npm ci && npx playwright test"
+```
+
+In PowerShell, on one line:
+
+```powershell
+docker run --rm --ipc=host -v "${PWD}:/work" -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.66.1-noble bash -c "npm ci && npx playwright test"
+```
 
 ### Continuous integration
 
