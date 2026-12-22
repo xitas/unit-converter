@@ -99,6 +99,19 @@
       <nav id="categories" class="cats" aria-label="Measurement type"></nav>
     </div>
 
+    <!-- Saved and recent unit pairs, for one-click switching. -->
+    <section id="pairs" class="pairs" aria-label="Favorites and recent">
+      <div id="favRow" class="pair-row" hidden>
+        <h2 class="pair-title" id="favTitle">Favorites</h2>
+        <ul id="favList" class="pair-list" aria-labelledby="favTitle"></ul>
+      </div>
+      <div id="recentRow" class="pair-row" hidden>
+        <h2 class="pair-title" id="recentTitle">Recent</h2>
+        <ul id="recentList" class="pair-list" aria-labelledby="recentTitle"></ul>
+        <button id="clearRecent" class="link-btn" type="button">Clear</button>
+      </div>
+    </section>
+
     <section class="converter" aria-label="Converter">
       <div class="side">
         <label class="label" for="fromValue">From</label>
@@ -162,6 +175,7 @@
         </label>
         <label class="check" for="fractions"><input id="fractions" type="checkbox"> Show fractions</label>
         <label class="check" for="mixed"><input id="mixed" type="checkbox"> Show mixed units</label>
+        <button id="favorite" class="btn-plain" type="button" aria-pressed="false"><span aria-hidden="true" class="star">☆</span> Favorite</button>
         <button id="copy" class="btn" type="button">Copy result</button>
       </div>
     </div>

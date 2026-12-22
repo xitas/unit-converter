@@ -13,10 +13,51 @@ var Settings = (function () {
   const PRECISIONS = ['4', '6', '8', '10'];
   const DECIMALS = ['auto', 'period', 'comma'];
   const STYLES = ['auto', 'plain', 'scientific', 'engineering'];
-  const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false, mixed: false };
+  const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false, mixed: false, favorites: [], recent: [] };
+  const MAX_RECENT = 10;
+  const MAX_FAVORITES = 30;
 
   const units = typeof Units !== 'undefined' ? Units : require('./units.js');
   const categoryIds = units.categories.map((c) => c.id);
+
+  /* A pair is { c, from, to }: a category id and two different unit ids in
+     it. Returns a clean copy, or null when anything about it is wrong. */
+  function cleanPair(p) {
+    if (!p || typeof p !== 'object') return null;
+    const category = units.categories.find((c) => c.id === p.c);
+    if (!category || p.from === p.to) return null;
+    const has = (id) => typeof id === 'string' && category.units.some((u) => u.id === id);
+    return has(p.from) && has(p.to) ? { c: p.c, from: p.from, to: p.to } : null;
+  }
+  const sameKey = (a, b) => a.c === b.c && a.from === b.from && a.to === b.to;
+
+  /* Valid pairs only, without repeats, at most `max`. */
+  function cleanList(list, max) {
+    const out = [];
+    for (const p of Array.isArray(list) ? list : []) {
+      const c = cleanPair(p);
+      if (c && !out.some((x) => sameKey(x, c))) out.push(c);
+      if (out.length >= max) break;
+    }
+    return out;
+  }
+
+  /* The recent list with this pair first (moved up if it was there). */
+  function addRecent(list, pair) {
+    const p = cleanPair(pair);
+    if (!p) return cleanList(list, MAX_RECENT);
+    return cleanList([p].concat(list || []), MAX_RECENT);
+  }
+
+  const isFavorite = (list, pair) => (list || []).some((x) => sameKey(x, pair));
+
+  /* The favorites with this pair added at the end, or removed if there. */
+  function toggleFavorite(list, pair) {
+    const p = cleanPair(pair);
+    const clean = cleanList(list, MAX_FAVORITES);
+    if (!p) return clean;
+    return isFavorite(clean, p) ? clean.filter((x) => !sameKey(x, p)) : cleanList(clean.concat([p]), MAX_FAVORITES);
+  }
 
   /* Known settings only, each checked; anything invalid gets its default. */
   function clean(raw) {
@@ -27,7 +68,9 @@ var Settings = (function () {
       decimal: DECIMALS.includes(s.decimal) ? s.decimal : DEFAULTS.decimal,
       style: STYLES.includes(s.style) ? s.style : DEFAULTS.style,
       fractions: s.fractions === true,
-      mixed: s.mixed === true
+      mixed: s.mixed === true,
+      favorites: cleanList(s.favorites, MAX_FAVORITES),
+      recent: cleanList(s.recent, MAX_RECENT)
     };
   }
 
@@ -56,7 +99,7 @@ var Settings = (function () {
     try { (storage || localStorage).setItem(KEY, JSON.stringify(clean(settings))); } catch (e) { /* ignore */ }
   }
 
-  return { KEY, OLD_KEY, DEFAULTS, load, save };
+  return { KEY, OLD_KEY, DEFAULTS, MAX_RECENT, load, save, addRecent, toggleFavorite, isFavorite };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Settings;

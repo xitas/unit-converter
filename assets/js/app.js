@@ -26,6 +26,11 @@ var App = (function () {
   const styleSel = $('style');
   const fractionsBox = $('fractions');
   const mixedBox = $('mixed');
+  const favoriteBtn = $('favorite');
+  const favRow = $('favRow');
+  const favList = $('favList');
+  const recentRow = $('recentRow');
+  const recentList = $('recentList');
   const extraEl = $('toExtra');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
@@ -33,6 +38,11 @@ var App = (function () {
   const noteEl = { from: $('fromNote'), to: $('toNote') };
 
   let cat = CATEGORIES[0];
+  let favorites = [];
+  let recent = [];
+  let lastPair = null;   // the pair shown last, to notice when it changes
+  let started = false;   // pairs shown while starting up aren't "used"
+  let passing = false;   // a category's default pair on the way to another pair
 
   /* The source of truth: the box typed in last, the exact number in it
      and the text as typed (null when the text is only a display of the
@@ -101,7 +111,7 @@ var App = (function () {
   const load = () => Settings.load();
   const save = () => Settings.save({
     cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value,
-    fractions: fractionsBox.checked, mixed: mixedBox.checked
+    fractions: fractionsBox.checked, mixed: mixedBox.checked, favorites, recent
   });
 
   /* ---------- Rendering ---------- */
@@ -198,6 +208,71 @@ var App = (function () {
     extraEl.textContent = extra(u.to, vals.to);
     renderInfo(u);
     renderResults(u, vals);
+    notePair(u);
+  }
+
+  /* ---------- Favorites and recent pairs ---------- */
+  const pairOf = (u) => ({ c: cat.id, from: u.from.id, to: u.to.id });
+
+  /* Called on every update: a newly shown pair goes to the top of Recent. */
+  function notePair(u) {
+    const pair = pairOf(u);
+    const changed = !lastPair || lastPair.c !== pair.c || lastPair.from !== pair.from || lastPair.to !== pair.to;
+    lastPair = pair;
+    if (changed && started && !passing) {
+      recent = Settings.addRecent(recent, pair);
+      save();
+    }
+    renderPairs();
+  }
+
+  function renderPairs() {
+    const current = lastPair;
+    const fav = current && Settings.isFavorite(favorites, current);
+    favoriteBtn.setAttribute('aria-pressed', String(!!fav));
+    favoriteBtn.querySelector('.star').textContent = fav ? '\u2605' : '\u2606';
+    if (current) {
+      const c = CATEGORIES.find((x) => x.id === current.c);
+      const f = c.units.find((x) => x.id === current.from);
+      const t = c.units.find((x) => x.id === current.to);
+      favoriteBtn.setAttribute('aria-label', (fav ? 'Remove ' : 'Save ') + f.name + ' to ' + t.name + (fav ? ' from favorites' : ' as a favorite'));
+    }
+    fillPairs(favList, favRow, favorites);
+    fillPairs(recentList, recentRow, recent);
+  }
+
+  function fillPairs(list, row, pairs) {
+    list.innerHTML = '';
+    for (const p of pairs) {
+      const c = CATEGORIES.find((x) => x.id === p.c);
+      const f = c.units.find((x) => x.id === p.from);
+      const t = c.units.find((x) => x.id === p.to);
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = f.sym + ' \u2192 ' + t.sym;
+      b.setAttribute('aria-label', c.label + ': ' + f.name + ' to ' + t.name);
+      b.addEventListener('click', () => usePair(p));
+      li.appendChild(b);
+      list.appendChild(li);
+    }
+    row.hidden = pairs.length === 0;
+  }
+
+  /* Switches category without noting its default pair as used. */
+  function switchTo(c) {
+    if (c === cat) return;
+    passing = true;
+    setCategory(c);
+    passing = false;
+    lastPair = null; // so the pair set next counts, even if it is the default
+  }
+
+  function usePair(p) {
+    switchTo(CATEGORIES.find((x) => x.id === p.c));
+    fromSel.value = p.from;
+    toSel.value = p.to;
+    update();
   }
 
   /* The result again, when switched on: as the nearest fraction for units
@@ -399,7 +474,7 @@ var App = (function () {
     const f = found[i];
     if (!f || f.kind === 'error') return;
     if (f.kind === 'quick') {
-      if (f.q.category !== cat) setCategory(f.q.category);
+      switchTo(f.q.category);
       fromSel.value = f.q.from.id;
       toSel.value = f.q.to.id;
       typed('from', f.q.left);
@@ -408,7 +483,7 @@ var App = (function () {
       closeSearch();
       return;
     }
-    if (f.category !== cat) setCategory(f.category);
+    switchTo(f.category);
     fromSel.value = f.unit.id;
     if (toSel.value === f.unit.id) toSel.value = cat.to !== f.unit.id ? cat.to : cat.from;
     update();
@@ -437,6 +512,18 @@ var App = (function () {
   });
   searchEl.addEventListener('blur', closeSearch);
 
+  favoriteBtn.addEventListener('click', () => {
+    favorites = Settings.toggleFavorite(favorites, lastPair);
+    save();
+    renderPairs();
+  });
+  $('clearRecent').addEventListener('click', () => {
+    recent = [];
+    save();
+    renderPairs();
+    favoriteBtn.focus();
+  });
+
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');
   const themeButtons = Array.from(themeEl.querySelectorAll('button[data-choice]'));
@@ -459,12 +546,15 @@ var App = (function () {
   styleSel.value = saved.style;
   fractionsBox.checked = saved.fractions;
   mixedBox.checked = saved.mixed;
+  favorites = saved.favorites;
+  recent = saved.recent;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();
   fillSelects();
   typed('from', fromVal.value);
   update();
+  started = true;
 
   /* update redraws the page; values gives the exact numbers behind both
      boxes as fraction text such as '1/10' (for tests and debugging). */

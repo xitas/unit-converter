@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Settings = require('../../assets/js/settings.js');
+const Units = require('../../assets/js/units.js');
 
 function memoryStorage(initial) {
   const data = Object.assign({}, initial);
@@ -20,7 +21,7 @@ const broken = {
 };
 
 // Every setting with its default; tests below spell out only what differs.
-const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false, mixed: false };
+const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false, mixed: false, favorites: [], recent: [] };
 const with_ = (o) => Object.assign({}, DEFAULTS, o);
 const stored = (s) => JSON.parse(s.data['unit-converter.settings']);
 
@@ -118,4 +119,49 @@ test('no unit is ever stored, so changing a unit (such as the year) needs no mig
   const s = memoryStorage();
   Settings.save({ cat: 'time', prec: '6', decimal: 'auto', from: 'yr', to: 'yrj' }, s);
   assert.deepEqual(stored(s), with_({ cat: 'time' }));
+});
+
+/* ---------- Favorites and recent ---------- */
+
+const pair = (c, from, to) => ({ c, from, to });
+
+test('recent: newest first, no repeats, at most 10, only valid pairs', () => {
+  let r = [];
+  r = Settings.addRecent(r, pair('length', 'km', 'mi'));
+  r = Settings.addRecent(r, pair('mass', 'kg', 'lb'));
+  r = Settings.addRecent(r, pair('length', 'km', 'mi'));
+  assert.deepEqual(r, [pair('length', 'km', 'mi'), pair('mass', 'kg', 'lb')]);
+  for (const bad of [pair('nope', 'km', 'mi'), pair('length', 'km', 'lb'), pair('length', 'km', 'km'), null, 'length:km:mi']) {
+    assert.deepEqual(Settings.addRecent(r, bad), r, JSON.stringify(bad));
+  }
+  const lengths = Units.categories.find((c) => c.id === 'length').units;
+  for (let i = 1; i < lengths.length; i++) r = Settings.addRecent(r, pair('length', lengths[0].id, lengths[i].id));
+  assert.equal(r.length, Settings.MAX_RECENT);
+  assert.deepEqual(r[0], pair('length', lengths[0].id, lengths[lengths.length - 1].id));
+});
+
+test('favorites: the star adds a pair, and a second press removes it', () => {
+  let f = Settings.toggleFavorite([], pair('length', 'km', 'mi'));
+  f = Settings.toggleFavorite(f, pair('time', 'h', 'min'));
+  assert.deepEqual(f, [pair('length', 'km', 'mi'), pair('time', 'h', 'min')]);
+  assert.equal(Settings.isFavorite(f, pair('time', 'h', 'min')), true);
+  f = Settings.toggleFavorite(f, pair('length', 'km', 'mi'));
+  assert.deepEqual(f, [pair('time', 'h', 'min')]);
+  assert.deepEqual(Settings.toggleFavorite(f, pair('length', 'km', 'nope')), f);
+});
+
+test('favorites and recent are stored in unit-converter.settings and checked when loaded', () => {
+  const s = memoryStorage();
+  Settings.save(with_({ favorites: [pair('length', 'km', 'mi')], recent: [pair('mass', 'kg', 'lb')] }), s);
+  assert.deepEqual(Object.keys(s.data), ['unit-converter.settings']);
+  assert.deepEqual(Settings.load(s).favorites, [pair('length', 'km', 'mi')]);
+  assert.deepEqual(Settings.load(s).recent, [pair('mass', 'kg', 'lb')]);
+  const load = (value) => Settings.load(memoryStorage({ 'unit-converter.settings': value }));
+  const damaged = JSON.stringify({
+    favorites: [pair('length', 'km', 'mi'), pair('length', 'km', 'mi'), pair('length', 'xx', 'mi'), 5, null, { c: 'mass' }],
+    recent: 'not a list'
+  });
+  assert.deepEqual(load(damaged), with_({ favorites: [pair('length', 'km', 'mi')] }));
+  // Extra fields in a pair are dropped.
+  assert.deepEqual(load(JSON.stringify({ recent: [{ c: 'time', from: 'h', to: 's', value: '<b>' }] })).recent, [pair('time', 'h', 's')]);
 });
