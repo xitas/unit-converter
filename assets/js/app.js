@@ -626,6 +626,25 @@ var App = (function () {
   }
   window.addEventListener('hashchange', openLink);
 
+  /* ---------- Offline use (the service worker, sw.js) ----------
+     Over https or on localhost only. Opened from disk (file://) nothing
+     happens, quietly, and the page works as before. */
+  // Reading navigator.serviceWorker can throw where storage is blocked
+  // (Firefox), so only `in` here.
+  const swSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+  let worker = null;
+  function registerWorker() {
+    if (!Pwa.canUseServiceWorker(location, swSupported)) return;
+    try {
+      worker = navigator.serviceWorker;
+    } catch (e) {
+      return;
+    }
+    // Relative, so on GitHub Pages it is /unit-converter/sw.js with the
+    // scope /unit-converter/.
+    worker.register('sw.js', { scope: './' }).catch(() => { /* no offline use; everything else works */ });
+  }
+
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');
   const themeButtons = Array.from(themeEl.querySelectorAll('button[data-choice]'));
@@ -658,6 +677,7 @@ var App = (function () {
   update();
   openLink();
   started = true;
+  registerWorker();
 
   /* update redraws the page; values gives the exact numbers behind both
      boxes as fraction text such as '1/10' (for tests and debugging). */

@@ -17,6 +17,7 @@ const SCRIPTS = [
   ['assets/js/search.js', 'Search'],
   ['assets/js/expression.js', 'Expression'],
   ['assets/js/link.js', 'Link'],
+  ['assets/js/pwa.js', 'Pwa'],
   ['assets/js/settings.js', 'Settings'],
   ['assets/js/app.js', 'App']
 ];
