@@ -41,8 +41,8 @@ test('the ⓘ button works with the keyboard, and Escape closes the note', async
 
 test('a note explains units that need it', async ({ app }) => {
   await app.locator('#categories button', { hasText: 'Time' }).click();
-  await app.locator('#toUnit').selectOption('yr');
-  await app.getByRole('button', { name: 'About Year (365.25 days) (yr)' }).click();
+  await app.locator('#toUnit').selectOption('yrj');
+  await app.getByRole('button', { name: 'About Julian year (a)' }).click();
   await expect(app.locator('#toNote')).toHaveText(
-    '1 yr = 365.25 d (Julian year) exactly. The Julian year used in astronomy. A common calendar year has 365 days. Source: IAU 2012 Resolution B2 and IAU Style Manual.');
+    '1 a = 365.25 d = 31 557 600 s exactly. Used in astronomy: the light-year is defined with it. Source: IAU 2012 Resolution B2 and IAU Style Manual.');
 });

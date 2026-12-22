@@ -62,7 +62,7 @@ var Units = (function () {
         u('au', 'Astronomical unit', 'au', F(149597870700), src('1 au = 149 597 870 700 m', IAU)),
         u('ly', 'Light-year', 'ly', F(299792458).mul(q('365.25')).mul(F(86400)),
           src('1 ly = 299 792 458 m/s × 365.25 d = 9 460 730 472 580 800 m', IAU,
-            { note: 'The distance light travels in a vacuum in one Julian year (365.25 days).' }))
+            { note: 'The distance light travels in a vacuum in one Julian year (365.25 days, not the average calendar year).' }))
       ]
     },
     {
@@ -167,10 +167,12 @@ var Units = (function () {
         u('wk', 'Week', 'wk', F(604800), src('1 wk = 7 d = 604 800 s', ISO8601)),
         u('mo', 'Month (average)', 'mo', q('30.436875').mul(F(86400)), src('1 mo = 30.436 875 d = 2 629 746 s', ISO8601,
           { note: 'An average month: 365.2425 days (the average Gregorian calendar year) ÷ 12. Calendar months have 28 to 31 days.' })),
-        u('yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400)), src('1 yr = 365.25 d (Julian year)', IAU,
-          { note: 'The Julian year used in astronomy. A common calendar year has 365 days.' })),
-        u('dec', 'Decade', 'dec', q('3652.5').mul(F(86400)), src('1 decade = 10 yr = 3652.5 d = 315 576 000 s', IAU,
-          { note: 'Ten years of 365.25 days.' }))
+        u('yr', 'Year (average)', 'yr', q('365.2425').mul(F(86400)), src('1 yr = 365.2425 d = 31 556 952 s', ISO8601,
+          { note: 'The average Gregorian calendar year: 97 leap years in every 400. 12 average months make exactly one year. A common calendar year has 365 days.' })),
+        u('yrj', 'Julian year', 'a', q('365.25').mul(F(86400)), src('1 a = 365.25 d = 31 557 600 s', IAU,
+          { note: 'Used in astronomy: the light-year is defined with it.' })),
+        u('dec', 'Decade', 'dec', q('3652.425').mul(F(86400)), src('1 decade = 10 yr = 3652.425 d = 315 569 520 s', ISO8601,
+          { note: 'Ten average Gregorian years.' }))
       ]
     },
     {

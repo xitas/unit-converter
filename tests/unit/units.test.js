@@ -104,8 +104,9 @@ const TABLE = {
     ['d', 'Day', 'd', F(86400)],
     ['wk', 'Week', 'wk', F(7 * 86400)],
     ['mo', 'Month (average)', 'mo', q('365.2425').div(F(12)).mul(F(86400))], // Gregorian year ÷ 12
-    ['yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400))],
-    ['dec', 'Decade', 'dec', q('365.25').mul(F(10)).mul(F(86400))]] },
+    ['yr', 'Year (average)', 'yr', q('365.2425').mul(F(86400))],      // Gregorian: 365 + 97/400 d
+    ['yrj', 'Julian year', 'a', q('365.25').mul(F(86400))],          // IAU
+    ['dec', 'Decade', 'dec', q('365.2425').mul(F(10)).mul(F(86400))]] },
   data: { base: 'b', from: 'gb', to: 'mb', units: [
     ['bit', 'Bit', 'bit', F(1, 8)],
     ['kbit', 'Kilobit', 'kbit', F(1000).div(F(8))],

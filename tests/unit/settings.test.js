@@ -104,3 +104,9 @@ test('copes when localStorage cannot even be reached', () => {
     assert.doesNotThrow(() => Settings.save({ cat: 'mass', prec: '4' }));
   });
 });
+
+test('no unit is ever stored, so changing a unit (such as the year) needs no migration', () => {
+  const s = memoryStorage();
+  Settings.save({ cat: 'time', prec: '6', decimal: 'auto', from: 'yr', to: 'yrj' }, s);
+  assert.deepEqual(JSON.parse(s.data[Settings.KEY]), { cat: 'time', prec: '6', decimal: 'auto' });
+});

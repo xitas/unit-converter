@@ -163,8 +163,14 @@ test('known values: area and time', () => {
   is('1', 'area', 'yd2', 'ft2', '9');
   is('4840', 'area', 'yd2', 'ac', '1');
   is('1', 'time', 'mo', 'd', '30.436875');
-  is('12', 'time', 'mo', 'd', '365.2425');
+  is('12', 'time', 'mo', 'yr', '1');           // 12 average months = 1 average year, exactly
+  is('1', 'time', 'yr', 'd', '365.2425');
+  is('400', 'time', 'yr', 'd', '146097');      // one Gregorian 400-year cycle
+  is('1', 'time', 'yrj', 'd', '365.25');
+  is('1', 'time', 'yrj', 's', '31557600');
   is('1', 'time', 'dec', 'yr', '10');
+  // The light-year is a Julian year of light travel, not an average year.
+  is('1', 'length', 'ly', 'm', String(299792458 * 31557600));
   is('1', 'time', 'usec', 'nsec', '1000');
   is('1', 'time', 's', 'nsec', '1000000000');
 });

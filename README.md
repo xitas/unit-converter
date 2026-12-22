@@ -161,7 +161,7 @@ Add a new category by adding an object with `id`, `label`, the default `from` an
 ## Notes
 
 - US and UK units are always marked, such as Gallon (US) and Gallon (UK).
-- A year is 365.25 days (the Julian year), a decade 10 such years, and a month 30.436875 days, the average Gregorian month (365.2425 days ÷ 12).
+- A year is the average Gregorian year, 365.2425 days, so 12 average months (30.436875 days each) make exactly one year, and a decade is 10 such years. The Julian year (365.25 days) is listed separately: astronomy uses it, and the light-year is defined with it.
 - The calorie comes in two kinds, both listed: thermochemical (4.184 J, used for food) and international (4.1868 J).
 - kB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
 - Results are rounded to the chosen number of significant digits. Numbers from 0.000001 up to 1e15 are written in full; smaller and larger ones in exponent notation (1.5e-7, 2e+20).
