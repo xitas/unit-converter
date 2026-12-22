@@ -44,6 +44,9 @@ var App = (function () {
   const decimal = () => (decimalSel.value === 'comma' ? ',' : decimalSel.value === 'period' ? '.' : browserDecimal);
   const show = (n) => fmt(n, digits(), decimal());
   const unitById = (id) => cat.units.find((u) => u.id === id);
+  /* "Mile (mi)", or "Mile per gallon (US) – mpg (US)" when the symbol has
+     brackets of its own. */
+  const label = (u) => (u.sym.includes('(') ? u.name + ' \u2013 ' + u.sym : u.name + ' (' + u.sym + ')');
   const units = () => ({ from: unitById(fromSel.value), to: unitById(toSel.value) });
   const other = (side) => (side === 'from' ? 'to' : 'from');
   const box = (side) => (side === 'from' ? fromVal : toVal);
@@ -120,7 +123,7 @@ var App = (function () {
     const options = cat.units.map((u) => {
       const o = document.createElement('option');
       o.value = u.id;
-      o.textContent = u.name + ' (' + u.sym + ')';
+      o.textContent = label(u);
       return o;
     });
     [fromSel, toSel].forEach((sel) => {
@@ -188,7 +191,7 @@ var App = (function () {
 
   function renderInfo(u) {
     ['from', 'to'].forEach((side) => {
-      infoBtn[side].setAttribute('aria-label', 'About ' + u[side].name + ' (' + u[side].sym + ')');
+      infoBtn[side].setAttribute('aria-label', 'About ' + label(u[side]));
       noteEl[side].textContent = sourceText(u[side]);
     });
   }
