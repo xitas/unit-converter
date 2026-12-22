@@ -68,6 +68,8 @@ var App = (function () {
     const s = u[source.side];
     const o = u[other(source.side)];
     if (source.value === null) return null;
+    const negative = Convert.negativeProblem(source.value, cat);
+    if (negative) return negative;
     if (Convert.belowAbsoluteZero(source.value, s)) {
       const zero = (s.zero.sign() < 0 ? '\u2212' : '') + fmt(s.zero.abs(), 10, decimal());
       return 'Below absolute zero (' + zero + ' ' + s.sym + ')';

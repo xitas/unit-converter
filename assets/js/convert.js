@@ -56,7 +56,11 @@ var Convert = (function () {
      Compared exactly, in the unit's own scale. */
   const belowAbsoluteZero = (v, u) => u.zero !== undefined && v.lt(u.zero);
 
-  return { toBase, fromBase, convert, belowAbsoluteZero };
+  /* The category's message when a value is negative but can't be (such as
+     fuel economy), or null. */
+  const negativeProblem = (v, category) => (category.nonNegative && v.sign() < 0 ? category.nonNegative : null);
+
+  return { toBase, fromBase, convert, belowAbsoluteZero, negativeProblem };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Convert;

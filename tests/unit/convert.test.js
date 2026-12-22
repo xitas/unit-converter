@@ -263,7 +263,6 @@ test('known values: fuel economy, with L/100 km as the reciprocal', () => {
   assert.ok(conv('10', 'fuel', 'l100km', 'mpg').eq(q('378.5411784').div(q('1.609344')).div(q('10'))));
   // Round trip through the reciprocal is exact.
   assert.ok(Convert.convert(conv('7.3', 'fuel', 'l100km', 'mpguk'), unit('fuel', 'mpguk'), unit('fuel', 'l100km')).eq(q('7.3')));
-  is('-5', 'fuel', 'l100km', 'kml', '-20');
 });
 
 test('zero fuel economy can\'t be converted to or from L/100 km', () => {
@@ -274,4 +273,15 @@ test('zero fuel economy can\'t be converted to or from L/100 km', () => {
   is('0', 'fuel', 'l100km', 'l100km', '0');
   assert.equal(Convert.toBase(unit('fuel', 'l100km'), q('0')), null);
   assert.equal(Convert.fromBase(unit('fuel', 'l100km'), q('0')), null);
+});
+
+test('fuel economy can\'t be negative; other categories can be', () => {
+  const fuel = Units.categories.find((c) => c.id === 'fuel');
+  assert.equal(Convert.negativeProblem(q('-5'), fuel), 'Fuel economy can\u2019t be negative.');
+  assert.equal(Convert.negativeProblem(q('-0.000001'), fuel), 'Fuel economy can\u2019t be negative.');
+  assert.equal(Convert.negativeProblem(q('0'), fuel), null);
+  assert.equal(Convert.negativeProblem(q('5'), fuel), null);
+  for (const c of Units.categories) {
+    if (c.id !== 'fuel') assert.equal(Convert.negativeProblem(q('-5'), c), null, c.id);
+  }
 });

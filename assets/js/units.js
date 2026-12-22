@@ -319,6 +319,8 @@ var Units = (function () {
     },
     {
       id: 'fuel', label: 'Fuel economy', from: 'l100km', to: 'mpg', // base: kilometer per liter
+      // A distance per fuel (or fuel per distance) can't be below zero.
+      nonNegative: 'Fuel economy can\u2019t be negative.',
       // L/100 km measures fuel per distance, the others distance per fuel:
       // it is `reciprocal` (base = 100 ÷ value), so 0 can't be converted.
       units: [
