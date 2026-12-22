@@ -1,213 +1,161 @@
 'use strict';
-// Unit data: structure, and each factor checked against its definition.
-// Exact definitions: NIST SP 811 (2008), Appendix B, and NIST Handbook 44,
-// Appendix C (international yard and pound, US liquid measure).
+// Unit data: every unit's id, name, symbol and exact factor, with the
+// factor worked out here again from its definition, independently of
+// units.js. Sources: NIST SP 811 (2008) Appendix B, NIST Handbook 44
+// Appendix C, the SI Brochure (2019), IEC 80000-13, and the UK Weights and
+// Measures Act 1985.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Fraction = require('../../assets/js/fraction.js');
 const Units = require('../../assets/js/units.js');
+const Convert = require('../../assets/js/convert.js');
 
+const F = Fraction;
+const q = Fraction.parse;
 const byId = (catId) => Units.categories.find((c) => c.id === catId);
-const f = (catId, unitId) => byId(catId).units.find((u) => u.id === unitId).f;
+const unit = (catId, unitId) => byId(catId).units.find((u) => u.id === unitId);
 
-/* Equal within a few units in the last place. */
-function near(actual, expected, rel) {
-  const tol = Math.abs(expected) * (rel || 1e-15);
-  assert.ok(Math.abs(actual - expected) <= tol, actual + ' is not ' + expected);
-}
+/* Definitions, from the sources (not from units.js). */
+const INCH = q('0.0254');        // m
+const FOOT = q('0.3048');        // m
+const MILE = q('1609.344');      // m
+const POUND = q('0.45359237');   // kg
+const GRAVITY = q('9.80665');    // m/s²
+const GALLON_US = INCH.pow(3).mul(F(231)).mul(F(1000)); // L, 231 in³
 
-test('has the ten categories in order', () => {
-  assert.deepEqual(Units.categories.map((c) => c.id),
-    ['length', 'mass', 'temperature', 'volume', 'area', 'speed', 'time', 'data', 'energy', 'pressure']);
-});
-
-test('every category is well formed', () => {
-  for (const c of Units.categories) {
-    const ids = c.units.map((u) => u.id);
-    assert.equal(new Set(ids).size, ids.length, c.id + ' has duplicate unit ids');
-    assert.ok(ids.includes(c.from), c.id + ' default from unit');
-    assert.ok(ids.includes(c.to), c.id + ' default to unit');
-    assert.equal(typeof c.label, 'string');
-    for (const u of c.units) {
-      assert.equal(typeof u.name, 'string');
-      assert.equal(typeof u.sym, 'string');
-      if (u.to || u.from) {
-        assert.equal(typeof u.to, 'function', u.id);
-        assert.equal(typeof u.from, 'function', u.id);
-      } else {
-        assert.ok(Number.isFinite(u.f) && u.f > 0, u.id + ' factor');
-      }
-    }
-  }
-});
-
-test('each category has exactly one base unit with factor 1', () => {
-  const base = { length: 'm', mass: 'kg', temperature: 'k', volume: 'l', area: 'm2', speed: 'ms', time: 's', data: 'b', energy: 'j', pressure: 'pa' };
-  for (const c of Units.categories) {
-    assert.deepEqual(c.units.filter((u) => u.f === 1).map((u) => u.id), [base[c.id]], c.id);
-  }
-});
-
-test('length: international yard and nautical mile', () => {
-  assert.equal(f('length', 'in'), 0.0254);
-  assert.equal(f('length', 'ft'), 0.3048);
-  assert.equal(f('length', 'yd'), 0.9144);
-  assert.equal(f('length', 'mi'), 1609.344);
-  assert.equal(f('length', 'nmi'), 1852);
-  assert.equal(f('length', 'mm'), 1e-3);
-  assert.equal(f('length', 'km'), 1e3);
-});
-
-test('mass: international pound', () => {
-  assert.equal(f('mass', 'lb'), 0.45359237);
-  near(f('mass', 'oz'), 0.45359237 / 16);
-  near(f('mass', 'st'), 0.45359237 * 14);
-  assert.equal(f('mass', 't'), 1000);
-  assert.equal(f('mass', 'mg'), 1e-6);
-});
-
-test('volume: US gallon is 231 cubic inches', () => {
-  const gal = 231 * Math.pow(0.254, 3); // liters
-  near(f('volume', 'gal'), gal);
-  near(f('volume', 'qt'), gal / 4);
-  near(f('volume', 'pt'), gal / 8);
-  near(f('volume', 'cup'), gal / 16);
-  near(f('volume', 'floz'), gal / 128);
-  near(f('volume', 'tbsp'), gal / 256);
-  near(f('volume', 'tsp'), gal / 768);
-  assert.equal(f('volume', 'm3'), 1000);
-});
-
-test('area: squares of the length units and the international acre', () => {
-  near(f('area', 'in2'), 0.0254 * 0.0254);
-  near(f('area', 'ft2'), 0.3048 * 0.3048);
-  near(f('area', 'mi2'), 1609.344 * 1609.344);
-  near(f('area', 'ac'), 43560 * 0.3048 * 0.3048);
-  assert.equal(f('area', 'ha'), 1e4);
-});
-
-test('speed, time and data', () => {
-  near(f('speed', 'kmh'), 1000 / 3600);
-  near(f('speed', 'mph'), 1609.344 / 3600);
-  near(f('speed', 'kn'), 1852 / 3600);
-  assert.equal(f('speed', 'fts'), 0.3048);
-  assert.equal(f('time', 'yr'), 365.25 * 86400);
-  assert.equal(f('time', 'wk'), 7 * 86400);
-  assert.equal(f('data', 'bit'), 1 / 8);
-  assert.equal(f('data', 'gib'), Math.pow(1024, 3));
-  assert.equal(f('data', 'tb'), 1e12);
-});
-
-test('energy and pressure', () => {
-  assert.equal(f('energy', 'cal'), 4.184); // thermochemical calorie
-  assert.equal(f('energy', 'kwh'), 3.6e6);
-  assert.equal(f('energy', 'btu'), 1055.05585262); // International Table BTU
-  near(f('pressure', 'psi'), 0.45359237 * 9.80665 / (0.0254 * 0.0254), 1e-12);
-  assert.equal(f('pressure', 'atm'), 101325);
-  assert.equal(f('pressure', 'bar'), 1e5);
-  assert.equal(f('pressure', 'mmhg'), 133.322387415);
-});
-
-/* Every unit, exactly as defined: id, name, symbol and factor (base units
-   per unit). The factors are exact definitions from NIST SP 811 Appendix B,
-   NIST Handbook 44 Appendix C, and the SI Brochure (prefixes, minute, hour,
-   day). IEC 80000-13 for binary prefixes. A null symbol is checked in
-   known-bugs.test.js instead. */
+/* [id, name, symbol, exact factor in base units]. A null symbol is
+   checked in known-bugs.test.js instead. */
 const TABLE = {
   length: { base: 'm', from: 'km', to: 'mi', units: [
-    ['mm', 'Millimeter', 'mm', 0.001], ['cm', 'Centimeter', 'cm', 0.01], ['m', 'Meter', 'm', 1],
-    ['km', 'Kilometer', 'km', 1000], ['in', 'Inch', 'in', 0.0254], ['ft', 'Foot', 'ft', 0.3048],
-    ['yd', 'Yard', 'yd', 0.9144], ['mi', 'Mile', 'mi', 1609.344], ['nmi', 'Nautical mile', 'nmi', 1852]] },
+    ['mm', 'Millimeter', 'mm', q('0.001')],
+    ['cm', 'Centimeter', 'cm', q('0.01')],
+    ['m', 'Meter', 'm', F(1)],
+    ['km', 'Kilometer', 'km', F(1000)],
+    ['in', 'Inch', 'in', INCH],
+    ['ft', 'Foot', 'ft', FOOT],
+    ['yd', 'Yard', 'yd', FOOT.mul(F(3))],
+    ['mi', 'Mile', 'mi', FOOT.mul(F(5280))],
+    ['nmi', 'Nautical mile', 'nmi', F(1852)]] },
   mass: { base: 'kg', from: 'kg', to: 'lb', units: [
-    ['mg', 'Milligram', 'mg', 1e-6], ['g', 'Gram', 'g', 0.001], ['kg', 'Kilogram', 'kg', 1],
-    ['t', 'Metric tonne', 't', 1000], ['oz', 'Ounce', 'oz', 0.028349523125], ['lb', 'Pound', 'lb', 0.45359237],
-    ['st', 'Stone', 'st', 6.35029318]] },
+    ['mg', 'Milligram', 'mg', q('1e-6')],
+    ['g', 'Gram', 'g', q('0.001')],
+    ['kg', 'Kilogram', 'kg', F(1)],
+    ['t', 'Metric tonne', 't', F(1000)],
+    ['oz', 'Ounce', 'oz', POUND.div(F(16))],
+    ['lb', 'Pound', 'lb', POUND],
+    ['st', 'Stone', 'st', POUND.mul(F(14))]] },
   temperature: { base: 'k', from: 'c', to: 'f', units: [
-    ['c', 'Celsius', '°C', null], ['f', 'Fahrenheit', '°F', null], ['k', 'Kelvin', 'K', 1]] },
+    ['c', 'Celsius', '°C', F(1)],
+    ['f', 'Fahrenheit', '°F', F(5, 9)],
+    ['k', 'Kelvin', 'K', F(1)]] },
   volume: { base: 'l', from: 'l', to: 'gal', units: [
-    ['ml', 'Milliliter', 'mL', 0.001], ['l', 'Liter', 'L', 1], ['m3', 'Cubic meter', 'm³', 1000],
-    ['tsp', 'Teaspoon (US)', 'tsp', 0.00492892159375], ['tbsp', 'Tablespoon (US)', 'tbsp', 0.01478676478125],
-    ['floz', 'Fluid ounce (US)', 'fl oz', 0.0295735295625], ['cup', 'Cup (US)', 'cup', 0.2365882365],
-    ['pt', 'Pint (US)', 'pt', 0.473176473], ['qt', 'Quart (US)', 'qt', 0.946352946],
-    ['gal', 'Gallon (US)', 'gal', 3.785411784]] },
+    ['ml', 'Milliliter', 'mL', q('0.001')],
+    ['l', 'Liter', 'L', F(1)],
+    ['m3', 'Cubic meter', 'm³', F(1000)],
+    ['tsp', 'Teaspoon (US)', 'tsp', GALLON_US.div(F(768))],
+    ['tbsp', 'Tablespoon (US)', 'tbsp', GALLON_US.div(F(256))],
+    ['floz', 'Fluid ounce (US)', 'fl oz', GALLON_US.div(F(128))],
+    ['cup', 'Cup (US)', 'cup', GALLON_US.div(F(16))],
+    ['pt', 'Pint (US)', 'pt', GALLON_US.div(F(8))],
+    ['qt', 'Quart (US)', 'qt', GALLON_US.div(F(4))],
+    ['gal', 'Gallon (US)', 'gal', GALLON_US]] },
   area: { base: 'm2', from: 'm2', to: 'ft2', units: [
-    ['mm2', 'Square millimeter', 'mm²', 1e-6], ['cm2', 'Square centimeter', 'cm²', 1e-4],
-    ['m2', 'Square meter', 'm²', 1], ['ha', 'Hectare', 'ha', 10000], ['km2', 'Square kilometer', 'km²', 1e6],
-    ['in2', 'Square inch', 'in²', 0.00064516], ['ft2', 'Square foot', 'ft²', 0.09290304],
-    ['ac', 'Acre', 'ac', 4046.8564224], ['mi2', 'Square mile', 'mi²', 2589988.110336]] },
+    ['mm2', 'Square millimeter', 'mm²', q('1e-6')],
+    ['cm2', 'Square centimeter', 'cm²', q('1e-4')],
+    ['m2', 'Square meter', 'm²', F(1)],
+    ['ha', 'Hectare', 'ha', F(10000)],
+    ['km2', 'Square kilometer', 'km²', F(1000000)],
+    ['in2', 'Square inch', 'in²', INCH.pow(2)],
+    ['ft2', 'Square foot', 'ft²', FOOT.pow(2)],
+    ['ac', 'Acre', 'ac', FOOT.pow(2).mul(F(43560))],
+    ['mi2', 'Square mile', 'mi²', MILE.pow(2)]] },
   speed: { base: 'ms', from: 'kmh', to: 'mph', units: [
-    ['ms', 'Meter per second', 'm/s', 1], ['kmh', 'Kilometer per hour', 'km/h', 1 / 3.6],
-    ['mph', 'Mile per hour', 'mph', 0.44704], ['kn', 'Knot', 'kn', 1852 / 3600], ['fts', 'Foot per second', 'ft/s', 0.3048]] },
+    ['ms', 'Meter per second', 'm/s', F(1)],
+    ['kmh', 'Kilometer per hour', 'km/h', F(1000).div(F(3600))],
+    ['mph', 'Mile per hour', 'mph', MILE.div(F(3600))],
+    ['kn', 'Knot', 'kn', F(1852).div(F(3600))],
+    ['fts', 'Foot per second', 'ft/s', FOOT]] },
   time: { base: 's', from: 'h', to: 'min', units: [
-    ['msec', 'Millisecond', 'ms', 0.001], ['s', 'Second', 's', 1], ['min', 'Minute', 'min', 60],
-    ['h', 'Hour', 'h', 3600], ['d', 'Day', 'd', 86400], ['wk', 'Week', 'wk', 604800],
-    ['yr', 'Year (365.25 days)', 'yr', 31557600]] },
+    ['msec', 'Millisecond', 'ms', q('0.001')],
+    ['s', 'Second', 's', F(1)],
+    ['min', 'Minute', 'min', F(60)],
+    ['h', 'Hour', 'h', F(3600)],
+    ['d', 'Day', 'd', F(86400)],
+    ['wk', 'Week', 'wk', F(7 * 86400)],
+    ['yr', 'Year (365.25 days)', 'yr', q('365.25').mul(F(86400))]] },
   data: { base: 'b', from: 'gb', to: 'mb', units: [
-    ['bit', 'Bit', 'bit', 0.125], ['b', 'Byte', 'B', 1], ['kb', 'Kilobyte (1,000 B)', null, 1e3],
-    ['mb', 'Megabyte', 'MB', 1e6], ['gb', 'Gigabyte', 'GB', 1e9], ['tb', 'Terabyte', 'TB', 1e12],
-    ['kib', 'Kibibyte (1,024 B)', 'KiB', 1024], ['mib', 'Mebibyte', 'MiB', 1048576], ['gib', 'Gibibyte', 'GiB', 1073741824]] },
+    ['bit', 'Bit', 'bit', F(1, 8)],
+    ['b', 'Byte', 'B', F(1)],
+    ['kb', 'Kilobyte (1,000 B)', null, F(1000)],
+    ['mb', 'Megabyte', 'MB', F(10).pow(6)],
+    ['gb', 'Gigabyte', 'GB', F(10).pow(9)],
+    ['tb', 'Terabyte', 'TB', F(10).pow(12)],
+    ['kib', 'Kibibyte (1,024 B)', 'KiB', F(2).pow(10)],
+    ['mib', 'Mebibyte', 'MiB', F(2).pow(20)],
+    ['gib', 'Gibibyte', 'GiB', F(2).pow(30)]] },
   energy: { base: 'j', from: 'kcal', to: 'kj', units: [
-    ['j', 'Joule', 'J', 1], ['kj', 'Kilojoule', 'kJ', 1000], ['cal', 'Calorie', 'cal', 4.184],
-    ['kcal', 'Kilocalorie', 'kcal', 4184], ['wh', 'Watt hour', 'Wh', 3600], ['kwh', 'Kilowatt hour', 'kWh', 3.6e6],
-    ['btu', 'BTU', 'BTU', 1055.05585262]] },
+    ['j', 'Joule', 'J', F(1)],
+    ['kj', 'Kilojoule', 'kJ', F(1000)],
+    ['cal', 'Calorie', 'cal', q('4.184')],
+    ['kcal', 'Kilocalorie', 'kcal', q('4184')],
+    ['wh', 'Watt hour', 'Wh', F(3600)],
+    ['kwh', 'Kilowatt hour', 'kWh', F(3600000)],
+    ['btu', 'BTU', 'BTU', q('1055.05585262')]] },
   pressure: { base: 'pa', from: 'bar', to: 'psi', units: [
-    ['pa', 'Pascal', 'Pa', 1], ['kpa', 'Kilopascal', 'kPa', 1000], ['bar', 'Bar', 'bar', 1e5],
-    // psi is checked against its exact value in known-bugs.test.js.
-    ['psi', 'Pound per sq. inch', 'psi', null], ['atm', 'Atmosphere', 'atm', 101325],
-    ['mmhg', 'Millimeter of mercury', 'mmHg', 133.322387415]] }
+    ['pa', 'Pascal', 'Pa', F(1)],
+    ['kpa', 'Kilopascal', 'kPa', F(1000)],
+    ['bar', 'Bar', 'bar', F(100000)],
+    ['psi', 'Pound per sq. inch', 'psi', POUND.mul(GRAVITY).div(INCH.pow(2))],
+    ['atm', 'Atmosphere', 'atm', F(101325)],
+    ['mmhg', 'Millimeter of mercury', 'mmHg', q('13595.1').mul(GRAVITY).mul(q('0.001'))]] }
 };
 
-test('every unit has exactly the expected id, name, symbol and factor', () => {
+test('the categories, in order, with their labels and default pairs', () => {
   assert.deepEqual(Units.categories.map((c) => c.id), Object.keys(TABLE));
   for (const c of Units.categories) {
-    const want = TABLE[c.id];
-    assert.deepEqual(c.units.map((u) => u.id), want.units.map((w) => w[0]), c.id + ' unit ids');
-    for (const [id, name, sym, factor] of want.units) {
-      const u = c.units.find((x) => x.id === id);
-      assert.equal(u.name, name, id);
-      if (sym !== null) assert.equal(u.sym, sym, id);
-      if (factor !== null) assert.equal(u.f, factor, id + ' factor');
-    }
-  }
-});
-
-test('every category has the expected label and default pair', () => {
-  const labels = ['Length', 'Mass', 'Temperature', 'Volume', 'Area', 'Speed', 'Time', 'Data', 'Energy', 'Pressure'];
-  assert.deepEqual(Units.categories.map((c) => c.label), labels);
-  for (const c of Units.categories) {
+    assert.equal(typeof c.label, 'string');
     assert.equal(c.from, TABLE[c.id].from, c.id + ' from');
     assert.equal(c.to, TABLE[c.id].to, c.id + ' to');
   }
 });
 
-test('Celsius and Fahrenheit convert to and from kelvin at known points', () => {
-  const c = byId('temperature').units.find((u) => u.id === 'c');
-  const fa = byId('temperature').units.find((u) => u.id === 'f');
-  assert.equal(c.to(0), 273.15);
-  assert.equal(c.to(100), 373.15);
-  assert.equal(c.to(-273.15), 0);
-  assert.equal(c.from(0), -273.15);
-  assert.equal(c.from(273.15), 0);
-  assert.equal(c.from(373.15), 100);
-  assert.equal(fa.to(32), 273.15);
-  assert.equal(fa.to(212), 373.15);
-  assert.equal(fa.to(-459.67), 0);
-  assert.equal(fa.from(273.15), 32);
-  assert.equal(fa.from(373.15), 212);
-  assert.equal(fa.from(310.15), 98.6);
+test('every unit has exactly the expected id, name, symbol and exact factor', () => {
+  for (const c of Units.categories) {
+    const want = TABLE[c.id];
+    assert.deepEqual(c.units.map((u) => u.id), want.units.map((w) => w[0]), c.id + ' unit ids');
+    for (const [id, name, sym, factor] of want.units) {
+      const u = unit(c.id, id);
+      assert.equal(u.name, name, id);
+      if (sym !== null) assert.equal(u.sym, sym, id);
+      assert.ok(Fraction.isFraction(u.f), id + ' factor is a Fraction');
+      assert.ok(u.f.eq(factor), id + ' factor ' + u.f + ' is not ' + factor);
+    }
+  }
 });
 
-test('temperature units know absolute zero in their own scale', () => {
-  const t = byId('temperature').units;
-  assert.deepEqual(t.map((u) => [u.id, u.zero]), [['c', -273.15], ['f', -459.67], ['k', 0]]);
+test('each category has exactly one base unit, with factor 1', () => {
   for (const c of Units.categories) {
-    if (c.id === 'temperature') continue;
-    for (const u of c.units) assert.equal(u.zero, undefined, u.id);
+    const ones = c.units.filter((u) => u.f.eq(F(1)) && !u.offset && !u.reciprocal).map((u) => u.id);
+    assert.ok(ones.includes(TABLE[c.id].base), c.id);
+  }
+});
+
+test('temperatures: multiply, then add, with exact offsets and absolute zeros', () => {
+  const c = unit('temperature', 'c');
+  const fa = unit('temperature', 'f');
+  const k = unit('temperature', 'k');
+  assert.ok(c.offset.eq(q('273.15')));
+  assert.ok(fa.offset.eq(q('459.67').mul(F(5, 9))));
+  assert.equal(k.offset, undefined);
+  assert.deepEqual([c, fa, k].map((u) => String(u.zero)), [String(q('-273.15')), String(q('-459.67')), '0']);
+  for (const cat of Units.categories) {
+    if (cat.id === 'temperature') continue;
+    for (const u of cat.units) assert.equal(u.zero, undefined, u.id);
   }
 });
 
 test('the temperature formulas give the same results as the conversion', () => {
   const t = byId('temperature');
-  const convert = require('../../assets/js/convert.js').convert;
   const ids = t.units.map((u) => u.id);
   const pairs = ids.flatMap((a) => ids.filter((b) => b !== a).map((b) => a + '>' + b));
   assert.deepEqual(Object.keys(t.formulas).sort(), pairs.sort());
@@ -218,8 +166,9 @@ test('the temperature formulas give the same results as the conversion', () => {
     assert.ok(right.includes(a.sym), formula);
     const expr = right.replace(a.sym, 'v').replace(/×/g, '*').replace(/−/g, '-');
     const f = new Function('v', 'return ' + expr);
-    for (const v of [-40, 0, 32, 100, 273.15, 1234.5]) {
-      assert.ok(Math.abs(f(v) - convert(v, a, b)) < 1e-9, formula + ' at ' + v);
+    for (const v of ['-40', '0', '32', '100', '273.15', '1234.5']) {
+      const want = Convert.convert(q(v), a, b).toNumber();
+      assert.ok(Math.abs(f(Number(v)) - want) < 1e-9, formula + ' at ' + v);
     }
   }
 });

@@ -2,7 +2,50 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const NumberText = require('../../assets/js/number.js');
-const { format, parse } = NumberText;
+const Fraction = require('../../assets/js/fraction.js');
+const { format } = NumberText;
+
+// read and parse return exact Fractions. These adapters turn them into
+// doubles, so the tests below can compare with plain numbers; every value
+// compared this way is exactly representable as a double.
+const parse = (text, decimal) => {
+  const v = NumberText.parse(text, decimal);
+  return v === null ? null : v.toNumber();
+};
+const readExact = NumberText.read;
+const read = (text, decimal) => {
+  const r = readExact(text, decimal);
+  return r.value ? { value: r.value.toNumber() } : r;
+};
+
+test('typed numbers are read exactly', () => {
+  const exact = (t, d) => String(NumberText.parse(t, d));
+  assert.equal(exact('0.1'), '1/10');
+  assert.equal(exact('1e3'), '1000');
+  assert.equal(exact('1,234.5'), '2469/2');
+  assert.equal(exact('0,3', ','), '3/10');
+  assert.equal(exact('-2.5E-3'), '-1/400');
+  assert.equal(exact('0.1000000000000000000001'), '1000000000000000000001/10000000000000000000000');
+  assert.ok(NumberText.parse('0.1').add(NumberText.parse('0.2')).eq(NumberText.parse('0.3')));
+});
+
+test('format writes exact fractions, rounding half away from zero', () => {
+  const q = Fraction.parse;
+  assert.equal(format(q('1/3'), 6), '0.333333');
+  assert.equal(format(q('2/3'), 4), '0.6667');
+  assert.equal(format(q('0.125'), 2), '0.13');
+  assert.equal(format(q('-0.125'), 2), '-0.13');
+  assert.equal(format(q('2.5'), 1), '3');
+  assert.equal(format(q('-2.5'), 1), '-3');
+  assert.equal(format(q('3.5'), 1), '4');
+  assert.equal(format(q('1.00005'), 5), '1.0001');
+  assert.equal(format(q('999999.5'), 6), '1000000');
+  assert.equal(format(q('0.0000012345'), 4), '0.000001235');
+  assert.equal(format(q('15625/25146'), 10), '0.6213711922');
+  assert.equal(format(q('1e400'), 6), '1e+400');
+  assert.equal(format(q('-1e-400'), 6), '-1e-400');
+  assert.equal(format(null, 6), '');
+});
 
 test('format rounds to significant digits and drops trailing zeros', () => {
   assert.equal(format(0.621371192237334, 6), '0.621371');
@@ -47,7 +90,8 @@ test('parse returns null for empty or invalid text', () => {
   assert.equal(parse('12abc'), null);
   assert.equal(parse('-'), null);
   assert.equal(parse('Infinity'), null);
-  assert.equal(parse('1e400'), null);
+  assert.equal(parse('1e1001'), null);
+  assert.equal(parse('1e-1001'), null);
 });
 
 const PRECISIONS = [4, 6, 8, 10];
@@ -119,7 +163,7 @@ test('format text always reads back as the rounded value', () => {
 
 test('parse reads zero, negative numbers and other whitespace', () => {
   assert.equal(parse('0'), 0);
-  assert.ok(Object.is(parse('-0'), -0));
+  assert.equal(parse('-0'), 0);
   assert.equal(parse('-12.5'), -12.5);
   assert.equal(parse('-1,000'), -1000);
   assert.equal(parse('\t3\n'), 3);
@@ -129,7 +173,6 @@ test('parse reads zero, negative numbers and other whitespace', () => {
 
 /* ---------- read: separators, prefixes and messages ---------- */
 
-const { read } = NumberText;
 
 test('with a period: commas and spaces only as thousands separators', () => {
   assert.deepEqual(read('1,234.5', '.'), { value: 1234.5 });
@@ -194,7 +237,11 @@ test('0x, 0b and 0o prefixes are rejected; exponents are kept', () => {
 test('empty, too large and other text', () => {
   assert.deepEqual(read('', '.'), { empty: true });
   assert.deepEqual(read(' \t ', '.'), { empty: true });
-  assert.deepEqual(read('1e400', '.'), { error: 'This number is too large.' });
+  // Read exactly, even beyond the range of a double.
+  assert.ok(readExact('1e400', '.').value.eq(Fraction.parse('1e400')));
+  assert.ok(readExact('-1e-1000', '.').value.eq(Fraction.parse('-1e-1000')));
+  assert.deepEqual(read('1e1001', '.'), { error: 'This number is too large.' });
+  assert.deepEqual(read('1e-1001', '.'), { error: 'This number is too small.' });
   assert.deepEqual(read('abc', '.'), { error: 'Enter a number, such as 1,234.5 or 1e3.', suggestion: undefined });
   assert.deepEqual(read('abc', ','), { error: 'Enter a number, such as 1.234,5 or 1e3.', suggestion: undefined });
   for (const t of ['-', '.', 'e3', '1e', '1e3e4', '12abc', 'Infinity', 'NaN', '1_000']) {

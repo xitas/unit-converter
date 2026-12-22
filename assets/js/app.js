@@ -1,5 +1,6 @@
 /* The page UI: reads and writes the DOM, nothing else.
-   Uses Theme, Units, Convert, NumberText and Settings, which load before it.
+   Uses Theme, Fraction, Units, Convert, NumberText and Settings, which load
+   before it. Values are exact Fractions; rounding is only for display.
    Exposes one global, App. */
 var App = (function () {
   'use strict';
@@ -57,10 +58,16 @@ var App = (function () {
      since changing a unit can make a typed value impossible. */
   function problem() {
     if (source.error) return source.error.error;
-    const u = units()[source.side];
-    if (source.value !== null && Convert.belowAbsoluteZero(source.value, u)) {
-      const zero = (u.zero < 0 ? '\u2212' : '') + fmt(Math.abs(u.zero), 10, decimal());
-      return 'Below absolute zero (' + zero + ' ' + u.sym + ')';
+    const u = units();
+    const s = u[source.side];
+    const o = u[other(source.side)];
+    if (source.value === null) return null;
+    if (Convert.belowAbsoluteZero(source.value, s)) {
+      const zero = (s.zero.sign() < 0 ? '\u2212' : '') + fmt(s.zero.abs(), 10, decimal());
+      return 'Below absolute zero (' + zero + ' ' + s.sym + ')';
+    }
+    if (exact(source.value, s, o) === null) {
+      return show(source.value) + ' ' + s.sym + ' can\u2019t be converted to ' + o.sym + '.';
     }
     return null;
   }
@@ -124,7 +131,8 @@ var App = (function () {
       else if (unit === u.from) btn.className = 'is-from';
       btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
-      btn.querySelector('.num').textContent = vals.from === null ? '—' : show(exact(source.value, s, unit));
+      const value = vals.from === null ? null : exact(source.value, s, unit);
+      btn.querySelector('.num').textContent = value === null ? '—' : show(value);
       btn.querySelector('.sym').textContent = unit.sym;
       btn.addEventListener('click', () => useToUnit(unit));
       li.appendChild(btn);
@@ -160,7 +168,10 @@ var App = (function () {
       const f = a === b ? a.sym + ' = ' + b.sym : cat.formulas[a.id + '>' + b.id];
       return decimal() === ',' ? f.replace(/(\d)\.(\d)/g, '$1,$2') : f;
     }
-    return '1 ' + a.sym + ' = ' + show(convert(1, a, b)) + ' ' + b.sym;
+    const one = convert(Fraction(1), a, b);
+    // Reciprocal pairs, such as mpg and L/100 km: b = k ÷ a.
+    if (a !== b && (a.reciprocal || b.reciprocal)) return b.sym + ' = ' + show(one) + ' \u00F7 ' + a.sym;
+    return '1 ' + a.sym + ' = ' + show(one) + ' ' + b.sym;
   }
 
   /* A unit clicked in the list becomes the To unit; the quantity stays. */
@@ -257,6 +268,12 @@ var App = (function () {
   update();
 
   /* update redraws the page; values gives the exact numbers behind both
-     boxes (for tests and debugging). */
-  return { update, values };
+     boxes as fraction text such as '1/10' (for tests and debugging). */
+  return {
+    update,
+    values: () => {
+      const v = values();
+      return { from: v.from === null ? null : String(v.from), to: v.to === null ? null : String(v.to) };
+    }
+  };
 })();

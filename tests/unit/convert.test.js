@@ -1,120 +1,127 @@
 'use strict';
+// Exact conversion: every result is compared as a fraction, so there is
+// no tolerance anywhere.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Fraction = require('../../assets/js/fraction.js');
 const Units = require('../../assets/js/units.js');
 const Convert = require('../../assets/js/convert.js');
 const { runRoundTrips, pairs } = require('../helpers/round-trip.js');
 
+const q = Fraction.parse;
 const unit = (catId, unitId) => Units.categories.find((c) => c.id === catId).units.find((u) => u.id === unitId);
-const conv = (v, cat, a, b) => Convert.convert(v, unit(cat, a), unit(cat, b));
+const conv = (v, cat, a, b) => Convert.convert(q(v), unit(cat, a), unit(cat, b));
 
-function near(actual, expected, tol) {
-  assert.ok(Math.abs(actual - expected) <= (tol || 1e-12) * Math.max(1, Math.abs(expected)), actual + ' is not ' + expected);
+/* conv(...) is exactly the decimal text `want`. */
+function is(v, cat, a, b, want) {
+  const got = conv(v, cat, a, b);
+  assert.ok(got.eq(q(want)), v + ' ' + a + ' → ' + b + ' gave ' + got + ', not ' + want);
 }
 
-test('linear units convert through the base unit', () => {
-  near(conv(1, 'length', 'km', 'mi'), 1000 / 1609.344);
-  near(conv(1, 'length', 'ft', 'in'), 12);
-  near(conv(1, 'mass', 'kg', 'lb'), 1 / 0.45359237);
-  near(conv(1, 'volume', 'gal', 'cup'), 16);
-  near(conv(1, 'data', 'gib', 'mib'), 1024);
-  near(conv(1, 'speed', 'mph', 'kmh'), 1.609344);
-  near(conv(2, 'time', 'h', 'min'), 120);
+test('exact conversions between linear units', () => {
+  is('1', 'length', 'mi', 'km', '1.609344');
+  is('1', 'length', 'km', 'm', '1000');
+  is('1', 'length', 'ft', 'in', '12');
+  is('1', 'length', 'mi', 'ft', '5280');
+  is('1', 'length', 'yd', 'ft', '3');
+  is('1', 'volume', 'gal', 'qt', '4');
+  is('1', 'volume', 'gal', 'cup', '16');
+  is('3.6', 'speed', 'kmh', 'ms', '1');
+  is('1', 'speed', 'mph', 'kmh', '1.609344');
+  is('1', 'data', 'kib', 'b', '1024');
+  is('1', 'data', 'gib', 'mib', '1024');
+  is('1', 'time', 'wk', 'h', '168');
+  is('2', 'time', 'h', 'min', '120');
+  is('1', 'mass', 'lb', 'kg', '0.45359237');
 });
 
-test('temperature uses offsets', () => {
-  near(conv(0, 'temperature', 'c', 'f'), 32);
-  near(conv(100, 'temperature', 'c', 'f'), 212);
-  near(conv(-40, 'temperature', 'c', 'f'), -40);
-  near(conv(0, 'temperature', 'c', 'k'), 273.15);
-  near(conv(32, 'temperature', 'f', 'k'), 273.15);
-  near(conv(0, 'temperature', 'k', 'f'), -459.67);
+test('the old floating-point errors are gone', () => {
+  is('1', 'length', 'ft', 'in', '12');            // was 12.000000000000002
+  is('100', 'mass', 'mg', 'g', '0.1');            // was 0.09999999999999999
+  is('1', 'area', 'in2', 'cm2', '6.4516');        // was 6.451599999999999
+  is('100', 'temperature', 'k', 'c', '-173.15');  // was -173.14999999999998
+  is('0', 'temperature', 'k', 'f', '-459.67');    // was -459.66999999999996
+  is('0.1', 'length', 'm', 'cm', '10');
+  assert.ok(conv('0', 'temperature', 'f', 'c').eq(q('-160/9')));
 });
 
-test('toBase and fromBase are inverses', () => {
-  for (const { a } of pairs()) {
-    near(Convert.fromBase(a, Convert.toBase(a, 3.5)), 3.5);
-  }
+test('a result that is not a finite decimal stays an exact fraction', () => {
+  assert.equal(String(conv('1', 'length', 'km', 'mi')), '15625/25146');
+  assert.equal(String(conv('1', 'mass', 'kg', 'lb')), '100000000/45359237');
 });
 
-test('converting a unit to itself returns the value', () => {
-  for (const { a, b } of pairs()) {
-    if (a === b) near(Convert.convert(-12.75, a, b), -12.75);
-  }
-});
-
-test('round trips over every unit pair (quick sample)', () => {
-  const { checked, failures } = runRoundTrips(10, 20261221);
-  assert.ok(checked > 5000);
-  assert.deepEqual(failures, []);
-});
-
-test('toBase multiplies and fromBase divides by the factor, exactly', () => {
+test('toBase and fromBase: multiply, then add', () => {
   const km = unit('length', 'km');
-  assert.equal(Convert.toBase(km, 2.5), 2500);
-  assert.equal(Convert.fromBase(km, 2500), 2.5);
-  assert.equal(Convert.toBase(km, -3), -3000);
-  assert.equal(Convert.fromBase(km, -3000), -3);
-  assert.equal(Convert.toBase(km, 0), 0);
-  assert.equal(Convert.fromBase(km, 0), 0);
-  const lb = unit('mass', 'lb');
-  assert.equal(Convert.toBase(lb, 1), 0.45359237);
-  assert.equal(Convert.fromBase(lb, 0.45359237), 1);
-});
-
-test('toBase and fromBase use the functions of temperature units', () => {
+  assert.ok(Convert.toBase(km, q('2.5')).eq(q('2500')));
+  assert.ok(Convert.fromBase(km, q('2500')).eq(q('2.5')));
+  assert.ok(Convert.toBase(km, q('-3')).eq(q('-3000')));
+  assert.ok(Convert.toBase(km, q('0')).isZero());
   const c = unit('temperature', 'c');
   const f = unit('temperature', 'f');
-  assert.equal(Convert.toBase(c, 0), 273.15);
-  assert.equal(Convert.fromBase(c, 0), -273.15);
-  assert.equal(Convert.toBase(f, 32), 273.15);
-  assert.equal(Convert.fromBase(f, 373.15), 212);
+  assert.ok(Convert.toBase(c, q('0')).eq(q('273.15')));
+  assert.ok(Convert.fromBase(c, q('0')).eq(q('-273.15')));
+  assert.ok(Convert.toBase(f, q('32')).eq(q('273.15')));
+  assert.ok(Convert.fromBase(f, q('373.15')).eq(q('212')));
 });
 
-test('exact conversions between linear units', () => {
-  assert.equal(conv(1, 'length', 'km', 'm'), 1000);
-  assert.equal(conv(1, 'length', 'mi', 'ft'), 5280);
-  assert.equal(conv(1, 'length', 'yd', 'ft'), 3);
-  assert.equal(conv(1, 'volume', 'gal', 'qt'), 4);
-  assert.equal(conv(3.6, 'speed', 'kmh', 'ms'), 1);
-  assert.equal(conv(1, 'data', 'kib', 'b'), 1024);
-  assert.equal(conv(1, 'time', 'wk', 'h'), 168);
+test('toBase and fromBase are exact inverses for every unit', () => {
+  for (const { a } of pairs()) {
+    assert.ok(Convert.fromBase(a, Convert.toBase(a, q('3.5'))).eq(q('3.5')), a.id);
+  }
 });
 
 test('negative numbers and zero', () => {
-  assert.equal(conv(-1, 'length', 'km', 'm'), -1000);
-  assert.equal(conv(-2.5, 'mass', 'kg', 'g'), -2500);
-  assert.equal(conv(-1, 'time', 'h', 's'), -3600);
-  assert.equal(conv(0, 'length', 'km', 'mi'), 0);
-  assert.equal(conv(0, 'pressure', 'psi', 'bar'), 0);
-  assert.equal(conv(0, 'temperature', 'c', 'f'), 32);
-  assert.equal(conv(-10, 'temperature', 'c', 'k'), 263.15);
+  is('-1', 'length', 'km', 'm', '-1000');
+  is('-2.5', 'mass', 'kg', 'g', '-2500');
+  is('-1', 'time', 'h', 's', '-3600');
+  is('0', 'length', 'km', 'mi', '0');
+  is('0', 'pressure', 'psi', 'bar', '0');
+  is('0', 'temperature', 'c', 'f', '32');
+  is('-10', 'temperature', 'c', 'k', '263.15');
 });
 
 test('temperature at known points, exactly', () => {
-  assert.equal(conv(-40, 'temperature', 'c', 'f'), -40);
-  assert.equal(conv(-40, 'temperature', 'f', 'c'), -40);
-  assert.equal(conv(0, 'temperature', 'k', 'c'), -273.15);
-  assert.equal(conv(-273.15, 'temperature', 'c', 'k'), 0);
-  assert.equal(conv(-459.67, 'temperature', 'f', 'k'), 0);
-  assert.equal(conv(0, 'temperature', 'c', 'k'), 273.15);
-  assert.equal(conv(273.15, 'temperature', 'k', 'c'), 0);
-  assert.equal(conv(100, 'temperature', 'c', 'f'), 212);
-  assert.equal(conv(212, 'temperature', 'f', 'c'), 100);
-  assert.equal(conv(32, 'temperature', 'f', 'c'), 0);
-  assert.equal(conv(37, 'temperature', 'c', 'f'), 98.6);
-  assert.equal(conv(98.6, 'temperature', 'f', 'c'), 37);
+  is('-40', 'temperature', 'c', 'f', '-40');
+  is('-40', 'temperature', 'f', 'c', '-40');
+  is('0', 'temperature', 'k', 'c', '-273.15');
+  is('-273.15', 'temperature', 'c', 'k', '0');
+  is('-459.67', 'temperature', 'f', 'k', '0');
+  is('0', 'temperature', 'c', 'k', '273.15');
+  is('100', 'temperature', 'c', 'f', '212');
+  is('212', 'temperature', 'f', 'c', '100');
+  is('37', 'temperature', 'c', 'f', '98.6');
+  is('98.6', 'temperature', 'f', 'c', '37');
 });
 
-test('belowAbsoluteZero compares in the unit\'s own scale', () => {
+test('psi comes out exactly from its definition', () => {
+  // 1 psi = 0.45359237 kg × 9.80665 m/s² ÷ (0.0254 m)²
+  const psi = q('0.45359237').mul(q('9.80665')).div(q('0.0254').pow(2));
+  assert.ok(conv('1', 'pressure', 'psi', 'pa').eq(psi));
+  assert.equal(String(psi), '8896443230521/1290320000');
+});
+
+test('converting a unit to itself returns the same value', () => {
+  for (const { a } of pairs()) {
+    const v = q('-12.75');
+    assert.equal(Convert.convert(v, a, a), v);
+  }
+});
+
+test('belowAbsoluteZero compares exactly, in the unit\'s own scale', () => {
   const c = unit('temperature', 'c');
   const f = unit('temperature', 'f');
   const k = unit('temperature', 'k');
-  assert.equal(Convert.belowAbsoluteZero(-273.15, c), false);
-  assert.equal(Convert.belowAbsoluteZero(-273.16, c), true);
-  assert.equal(Convert.belowAbsoluteZero(-459.67, f), false);
-  assert.equal(Convert.belowAbsoluteZero(-459.68, f), true);
-  assert.equal(Convert.belowAbsoluteZero(0, k), false);
-  assert.equal(Convert.belowAbsoluteZero(-1e-300, k), true);
-  assert.equal(Convert.belowAbsoluteZero(-1e30, unit('length', 'm')), false);
+  assert.equal(Convert.belowAbsoluteZero(q('-273.15'), c), false);
+  assert.equal(Convert.belowAbsoluteZero(q('-273.1500000000000000001'), c), true);
+  assert.equal(Convert.belowAbsoluteZero(q('-459.67'), f), false);
+  assert.equal(Convert.belowAbsoluteZero(q('-459.68'), f), true);
+  assert.equal(Convert.belowAbsoluteZero(q('0'), k), false);
+  assert.equal(Convert.belowAbsoluteZero(q('-1e-300'), k), true);
+  assert.equal(Convert.belowAbsoluteZero(q('-1e30'), unit('length', 'm')), false);
+});
+
+test('round trips over every unit pair are exact (quick sample)', () => {
+  const { checked, failures } = runRoundTrips(10, 20261222);
+  assert.ok(checked > 1000);
+  assert.deepEqual(failures, []);
 });
