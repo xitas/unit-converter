@@ -62,13 +62,13 @@ test('remembers settings, moving those saved by earlier versions to the new key'
   await app.reload();
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Temperature');
   await expect(app.locator('#precision')).toHaveValue('4');
-  const stored = () => app.evaluate(() => [localStorage.getItem('unit-converter'), localStorage.getItem('unit-converter.settings')]);
-  expect(await stored()).toEqual([null, '{"cat":"temperature","prec":"4","decimal":"auto"}']);
+  const stored = () => app.evaluate(() => [localStorage.getItem('unit-converter'), JSON.parse(localStorage.getItem('unit-converter.settings'))]);
+  expect(await stored()).toEqual([null, expect.objectContaining({ cat: 'temperature', prec: '4', decimal: 'auto' })]);
 
   await app.locator('#categories button', { hasText: 'Mass' }).click();
   await app.locator('#precision').selectOption('8');
   await app.locator('#decimal').selectOption('comma');
-  expect(await stored()).toEqual([null, '{"cat":"mass","prec":"8","decimal":"comma"}']);
+  expect(await stored()).toEqual([null, expect.objectContaining({ cat: 'mass', prec: '8', decimal: 'comma' })]);
   await reload(app);
   await expect(app.locator('#categories button[aria-pressed="true"]')).toHaveText('Mass');
   await expect(app.locator('#precision')).toHaveValue('8');

@@ -23,6 +23,7 @@ var App = (function () {
   const resultsTitle = $('resultsTitle');
   const precSel = $('precision');
   const decimalSel = $('decimal');
+  const styleSel = $('style');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
   const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
@@ -41,7 +42,7 @@ var App = (function () {
   /* The decimal separator, '.' or ','. Auto follows the browser's language. */
   const browserDecimal = NumberText.decimalFor(navigator.languages && navigator.languages[0] || navigator.language);
   const decimal = () => (decimalSel.value === 'comma' ? ',' : decimalSel.value === 'period' ? '.' : browserDecimal);
-  const show = (n) => fmt(n, digits(), decimal());
+  const show = (n) => fmt(n, digits(), decimal(), styleSel.value);
   const unitById = (id) => cat.units.find((u) => u.id === id);
   /* "Mile (mi)", or "Mile per gallon (US) – mpg (US)" when the symbol has
      brackets of its own. */
@@ -95,7 +96,7 @@ var App = (function () {
 
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
-  const save = () => Settings.save({ cat: cat.id, prec: precSel.value, decimal: decimalSel.value });
+  const save = () => Settings.save({ cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value });
 
   /* ---------- Rendering ---------- */
   function renderCategories() {
@@ -255,6 +256,7 @@ var App = (function () {
   fromSel.addEventListener('change', update);
   toSel.addEventListener('change', update);
   precSel.addEventListener('change', () => { update(); save(); });
+  styleSel.addEventListener('change', () => { update(); save(); });
   // Typed text is read again with the new separator.
   decimalSel.addEventListener('change', () => {
     if (source.text !== null) typed(source.side, source.text);
@@ -320,6 +322,7 @@ var App = (function () {
   const saved = load();
   precSel.value = saved.prec;
   decimalSel.value = saved.decimal;
+  styleSel.value = saved.style;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();

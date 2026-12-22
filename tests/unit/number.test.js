@@ -281,3 +281,31 @@ test('decimalFor finds the separator of a language', () => {
   assert.equal(decimalFor('not a language'), '.');
   assert.equal(decimalFor(undefined), decimalFor(Intl.NumberFormat().resolvedOptions().locale));
 });
+
+/* ---------- Number styles ---------- */
+
+test('number styles: auto, plain, scientific and engineering', () => {
+  const q = Fraction.parse;
+  const all = (v, digits) => NumberText.STYLES.map((s) => format(q(v), digits || 6, '.', s));
+  assert.deepEqual(NumberText.STYLES, ['auto', 'plain', 'scientific', 'engineering']);
+  assert.deepEqual(all('12345'), ['12345', '12345', '1.2345e+4', '12.345e+3']);
+  assert.deepEqual(all('0.00012'), ['0.00012', '0.00012', '1.2e-4', '120e-6']);
+  assert.deepEqual(all('1.5e-7'), ['1.5e-7', '0.00000015', '1.5e-7', '150e-9']);
+  assert.deepEqual(all('6.02214076e23'), ['6.02214e+23', '602214000000000000000000', '6.02214e+23', '602.214e+21']);
+  assert.deepEqual(all('1'), ['1', '1', '1e+0', '1e+0']);
+  assert.deepEqual(all('-0.000999999'), ['-0.000999999', '-0.000999999', '-9.99999e-4', '-999.999e-6']);
+  assert.deepEqual(all('1e15'), ['1e+15', '1000000000000000', '1e+15', '1e+15']);
+  assert.deepEqual(all('0'), ['0', '0', '0', '0']);
+  // Rounding happens first: 999.9996 to 6 digits is 1000.
+  assert.deepEqual(all('999.9996'), ['1000', '1000', '1e+3', '1e+3']);
+  // Engineering always keeps 1 to 3 digits before the point.
+  for (const v of ['1', '10', '100', '1000', '0.1', '0.01', '0.001', '123456000', '0.000045']) {
+    const text = format(q(v), 6, '.', 'engineering');
+    const [mantissa, exp] = text.split('e');
+    assert.ok(Number(exp) % 3 === 0, text);
+    assert.ok(Math.abs(Number(mantissa)) >= 1 && Math.abs(Number(mantissa)) < 1000, text);
+    assert.ok(NumberText.parse(text).eq(q(v)), text + ' reads back');
+  }
+  assert.equal(format(q('12345'), 6, ',', 'engineering'), '12,345e+3');
+  assert.equal(format(q('12345'), 6, '.', 'unknown'), format(q('12345'), 6), 'an unknown style is auto');
+});

@@ -37,6 +37,21 @@ test('the To box explains its own invalid input', async ({ app }) => {
   await expect(app.locator('#toError')).toBeHidden();
 });
 
+test('the number style changes how results are written', async ({ app }) => {
+  await app.locator('#fromValue').fill('12.345');
+  const to = app.locator('#toValue');
+  await expect(to).toHaveValue('7.67083');
+  await app.locator('#style').selectOption('engineering');
+  await app.locator('#fromValue').fill('0.012345');
+  await expect(to).toHaveValue('7.67083e-3');
+  await expect(app.locator('#results .is-to .num')).toHaveText('7.67083e-3');
+  await app.locator('#style').selectOption('scientific');
+  await expect(to).toHaveValue('7.67083e-3');
+  await expect(app.locator('#formula')).toHaveText('1 km = 6.21371e-1 mi');
+  await app.locator('#style').selectOption('plain');
+  await expect(to).toHaveValue('0.00767083');
+});
+
 test('choosing Comma reads the typed text again and writes results with a comma', async ({ app, browserName, baseURL }) => {
   test.skip(reloadUnreliable(browserName, baseURL), RELOAD_REASON);
   const decimal = app.locator('#decimal');
