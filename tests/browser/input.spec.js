@@ -1,7 +1,7 @@
 'use strict';
 // Reading what is typed: invalid input is explained in text next to the
 // box, linked with aria-describedby, not only by its border.
-const { test, expect } = require('./fixtures.js');
+const { test, expect, animationsDone } = require('./fixtures.js');
 
 test('invalid input is explained in text next to the box', async ({ app }) => {
   const from = app.locator('#fromValue');
@@ -68,4 +68,15 @@ test.describe('in a German-language browser', () => {
     await app.locator('#decimal').selectOption('period');
     await expect(app.locator('#fromError')).toContainText('Did you mean 2.5?');
   });
+});
+
+test('a message under one box does not move the other box', async ({ app }) => {
+  await app.setViewportSize({ width: 1280, height: 800 });
+  await animationsDone(app);
+  const top = () => app.locator('#toValue').evaluate((e) => e.getBoundingClientRect().top);
+  const before = await top();
+  await app.locator('#fromValue').fill('1,5');
+  await expect(app.locator('#fromError')).toBeVisible();
+  await animationsDone(app);
+  expect(await top()).toBe(before);
 });

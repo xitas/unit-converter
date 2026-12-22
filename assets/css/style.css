@@ -135,7 +135,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .converter {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
+  /* Top-aligned, so a message under one box doesn't move the other. */
+  align-items: start;
   gap: 16px;
   padding: 18px;
   background: var(--surface);
@@ -175,7 +176,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 0;
-  margin-top: 22px;
+  margin-top: 56px; /* level with the gap between box and unit */
   border-radius: 50%;
 }
 
