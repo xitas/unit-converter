@@ -266,6 +266,23 @@ var Units = (function () {
         u('ps', 'Horsepower (metric)', 'PS', GN.mul(F(75)), src('1 PS = 75 kgf·m/s = 735.498 75 W', SP811)),
         u('btuh', 'BTU per hour', 'BTU/h', BTU.div(F(3600)), src('1 BTU/h = 1055.055 852 62 J ÷ 3600 s', SP811))
       ]
+    },
+    {
+      id: 'force', label: 'Force', from: 'kn', to: 'lbf', // base: newton
+      units: [
+        u('n', 'Newton', 'N', F(1), src('The SI unit of force: 1 kg·m/s²', SI)),
+        u('kn', 'Kilonewton', 'kN', F(1000), src('1 kN = 1000 N', SI)),
+        u('lbf', 'Pound-force', 'lbf', LB.mul(GN), src('1 lbf = 0.453 592 37 kg × 9.806 65 m/s² = 4.448 221 615 260 5 N', SP811)),
+        u('kgf', 'Kilogram-force', 'kgf', GN, src('1 kgf = 1 kg × 9.806 65 m/s² = 9.806 65 N', SP811))
+      ]
+    },
+    {
+      id: 'torque', label: 'Torque', from: 'nm', to: 'lbfft', // base: newton meter
+      units: [
+        u('nm', 'Newton meter', 'N·m', F(1), src('The SI unit of torque', SI)),
+        u('lbfft', 'Pound-force foot', 'lbf·ft', LB.mul(GN).mul(FT), src('1 lbf·ft = 4.448 221 615 260 5 N × 0.3048 m = 1.355 817 948 331 400 4 N·m', SP811)),
+        u('lbfin', 'Pound-force inch', 'lbf·in', LB.mul(GN).mul(IN), src('1 lbf·in = 4.448 221 615 260 5 N × 0.0254 m = 0.112 984 829 027 616 7 N·m', SP811))
+      ]
     }
   ];
 

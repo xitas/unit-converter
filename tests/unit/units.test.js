@@ -161,7 +161,16 @@ const TABLE = {
     ['mw', 'Megawatt', 'MW', F(10).pow(6)],
     ['hp', 'Horsepower (mechanical)', 'hp', F(550).mul(FOOT).mul(POUND).mul(GRAVITY)], // 550 ft·lbf/s
     ['ps', 'Horsepower (metric)', 'PS', F(75).mul(GRAVITY)],                          // 75 kgf·m/s
-    ['btuh', 'BTU per hour', 'BTU/h', q('1055.05585262').div(F(3600))]] }
+    ['btuh', 'BTU per hour', 'BTU/h', q('1055.05585262').div(F(3600))]] },
+  force: { base: 'n', from: 'kn', to: 'lbf', units: [
+    ['n', 'Newton', 'N', F(1)],
+    ['kn', 'Kilonewton', 'kN', F(1000)],
+    ['lbf', 'Pound-force', 'lbf', POUND.mul(GRAVITY)],
+    ['kgf', 'Kilogram-force', 'kgf', GRAVITY]] },
+  torque: { base: 'nm', from: 'nm', to: 'lbfft', units: [
+    ['nm', 'Newton meter', 'N·m', F(1)],
+    ['lbfft', 'Pound-force foot', 'lbf·ft', POUND.mul(GRAVITY).mul(FOOT)],
+    ['lbfin', 'Pound-force inch', 'lbf·in', POUND.mul(GRAVITY).mul(INCH)]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {
@@ -245,7 +254,8 @@ test('every unit has a source: a definition, where it comes from, and whether it
 test('a definition written as "1 sym = number base" matches the stored fraction', () => {
   // Where the definition ends in a plain decimal of the base unit, read it
   // and compare: the text shown to people must agree with the data.
-  const BASE = { length: 'm', mass: 'kg', volume: 'L', area: 'm²', speed: 'm/s', time: 's', data: 'B', energy: 'J', pressure: 'Pa' };
+  const BASE = { length: 'm', mass: 'kg', volume: 'L', area: 'm²', speed: 'm/s', time: 's', data: 'B', energy: 'J', pressure: 'Pa',
+    frequency: 'Hz', power: 'W', force: 'N', torque: 'N·m' };
   let checked = 0;
   for (const c of Units.categories) {
     const base = BASE[c.id];

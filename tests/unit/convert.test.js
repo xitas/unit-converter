@@ -218,3 +218,12 @@ test('known values: frequency and power', () => {
   assert.equal(conv('1', 'power', 'hp', 'w').toNumber().toFixed(4), '745.6999');
   assert.ok(conv('3600', 'power', 'btuh', 'w').eq(q('1055.05585262')));
 });
+
+test('known values: force and torque', () => {
+  is('1', 'force', 'lbf', 'n', '4.4482216152605');
+  is('1', 'force', 'kgf', 'n', '9.80665');
+  is('1', 'force', 'kn', 'n', '1000');
+  is('1', 'torque', 'lbfft', 'nm', '1.3558179483314004');
+  is('1', 'torque', 'lbfft', 'lbfin', '12');
+  is('1', 'torque', 'lbfin', 'nm', '0.1129848290276167');
+});
