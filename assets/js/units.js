@@ -213,13 +213,19 @@ var Units = (function () {
       id: 'pressure', label: 'Pressure', from: 'bar', to: 'psi', // base: pascal
       units: [
         u('pa', 'Pascal', 'Pa', F(1), src('The SI unit of pressure', SI)),
+        u('hpa', 'Hectopascal (millibar)', 'hPa', F(100), src('1 hPa = 1 mbar = 100 Pa', SI)),
         u('kpa', 'Kilopascal', 'kPa', F(1000), src('1 kPa = 1000 Pa', SI)),
         u('bar', 'Bar', 'bar', q('1e5'), src('1 bar = 100 000 Pa', SI)),
         u('psi', 'Pound per sq. inch', 'psi', LB.mul(GN).div(IN.pow(2)),
           src('1 psi = 0.453 592 37 kg × 9.806 65 m/s² ÷ (0.0254 m)²', SP811)),
         u('atm', 'Atmosphere', 'atm', F(101325), src('1 atm = 101 325 Pa', SP811)),
+        u('torr', 'Torr', 'Torr', F(101325, 760), src('1 Torr = 1/760 atm = 101 325/760 Pa', SP811,
+          { note: 'Very close to, but not the same as, 1 mmHg.' })),
         u('mmhg', 'Millimeter of mercury', 'mmHg', HG.mul(GN).mul(q('0.001')),
           src('1 mmHg = 13 595.1 kg/m³ × 9.806 65 m/s² × 0.001 m = 133.322 387 415 Pa', SP811,
+            { note: 'Conventional: mercury at 0 °C under standard gravity.' })),
+        u('inhg', 'Inch of mercury', 'inHg', HG.mul(GN).mul(IN),
+          src('1 inHg = 13 595.1 kg/m³ × 9.806 65 m/s² × 0.0254 m = 3386.388 640 341 Pa', SP811,
             { note: 'Conventional: mercury at 0 °C under standard gravity.' }))
       ]
     }

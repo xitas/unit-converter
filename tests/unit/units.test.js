@@ -134,11 +134,14 @@ const TABLE = {
     ['thm', 'Therm (US)', 'thm', q('1.054804e8')]] },
   pressure: { base: 'pa', from: 'bar', to: 'psi', units: [
     ['pa', 'Pascal', 'Pa', F(1)],
+    ['hpa', 'Hectopascal (millibar)', 'hPa', F(100)],
     ['kpa', 'Kilopascal', 'kPa', F(1000)],
     ['bar', 'Bar', 'bar', F(100000)],
     ['psi', 'Pound per sq. inch', 'psi', POUND.mul(GRAVITY).div(INCH.pow(2))],
     ['atm', 'Atmosphere', 'atm', F(101325)],
-    ['mmhg', 'Millimeter of mercury', 'mmHg', q('13595.1').mul(GRAVITY).mul(q('0.001'))]] }
+    ['torr', 'Torr', 'Torr', F(101325).div(F(760))],
+    ['mmhg', 'Millimeter of mercury', 'mmHg', q('13595.1').mul(GRAVITY).mul(q('0.001'))],
+    ['inhg', 'Inch of mercury', 'inHg', q('13595.1').mul(GRAVITY).mul(INCH)]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {

@@ -187,3 +187,12 @@ test('known values: energy', () => {
   // 1 therm = 29.300 111… kWh, a repeating decimal: exactly 105 480 400 ÷ 3 600 000.
   assert.ok(conv('1', 'energy', 'thm', 'kwh').eq(Fraction(105480400, 3600000)));
 });
+
+test('known values: pressure', () => {
+  is('1', 'pressure', 'hpa', 'pa', '100');
+  is('1013.25', 'pressure', 'hpa', 'atm', '1');
+  is('760', 'pressure', 'torr', 'atm', '1');
+  is('1', 'pressure', 'inhg', 'pa', '3386.388640341');
+  is('1', 'pressure', 'inhg', 'mmhg', '25.4');
+  is('1', 'pressure', 'mmhg', 'pa', '133.322387415');
+});
