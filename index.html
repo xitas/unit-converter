@@ -144,11 +144,13 @@
 
   <!-- Plain scripts, run in this order. Each exposes one global
        (Theme comes first, from the inline script in <head>):
+       fraction.js Fraction    exact fractions (BigInt)
        units.js    Units       categories and unit definitions
        convert.js  Convert     conversion through the base unit
        number.js   NumberText  parsing and formatting numbers
        settings.js Settings    saving and loading settings
        app.js      App         page UI only (uses all of the above) -->
+  <script src="assets/js/fraction.js" defer></script>
   <script src="assets/js/units.js" defer></script>
   <script src="assets/js/convert.js" defer></script>
   <script src="assets/js/number.js" defer></script>
