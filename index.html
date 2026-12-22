@@ -7,7 +7,46 @@
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Unit Converter</title>
-  <meta name="description" content="Convert length, mass, temperature, volume, area, speed, time, data, energy and pressure instantly in your browser.">
+  <meta name="description" content="Exact unit conversions in your browser: 19 categories from length and temperature to fuel economy, with typed math, mixed units, sources for every unit and offline use. Nothing you type leaves your device.">
+  <link rel="canonical" href="https://xitas.github.io/unit-converter/">
+  <!-- Link previews (Open Graph and Twitter cards). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Unit Converter">
+  <meta property="og:url" content="https://xitas.github.io/unit-converter/">
+  <meta property="og:title" content="Unit Converter">
+  <meta property="og:description" content="Exact unit conversions in your browser: 19 categories from length and temperature to fuel economy, with typed math, mixed units, sources for every unit and offline use. Nothing you type leaves your device.">
+  <meta property="og:image" content="https://xitas.github.io/unit-converter/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Unit Converter app icon and name, with four example conversions: 5 ft 3 in to centimeters, 100 °C to °F with its formula, 2.5 kg in pounds and ounces, and 6.5 L/100 km in miles per gallon.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Unit Converter",
+    "url": "https://xitas.github.io/unit-converter/",
+    "description": "Exact unit conversions in your browser: 19 categories from length and temperature to fuel economy, with typed math, mixed units, sources for every unit and offline use. Nothing you type leaves your device.",
+    "image": "https://xitas.github.io/unit-converter/og-image.png",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript. Works offline once opened.",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
+    "featureList": [
+      "19 categories, from length and temperature to fuel economy and data rate",
+      "Exact conversion with fractions, rounding only for display",
+      "Typed math, fractions, mixed numbers and mixed units",
+      "Number styles, fractions of an inch and mixed units for results",
+      "Search with quick conversions such as 5 km to mi",
+      "Favorites, recent pairs and share links",
+      "The definition and source of every unit",
+      "Works offline and installs as an app"
+    ]
+  }
+  </script>
   <script>
     /* Theme, set before the page is drawn so it never flashes the wrong
        colors. Choices: system, light or dark, stored as unit-converter.theme.
@@ -197,7 +236,7 @@
       </label>
       <label class="field" for="decimal">Decimal separator
         <select id="decimal">
-          <option value="auto" selected>Auto</option>
+          <option value="auto" selected>Auto (period)</option>
           <option value="period">Period (1.5)</option>
           <option value="comma">Comma (1,5)</option>
         </select>

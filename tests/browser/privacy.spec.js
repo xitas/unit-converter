@@ -58,3 +58,16 @@ test('the Content-Security-Policy is enforced', async ({ app }) => {
   expect(result.baseIgnored).toBe(true);
   expect(result.violations).toEqual(expect.arrayContaining(['connect-src', 'form-action', 'frame-src', 'object-src']));
 });
+
+test('the link-preview tags and structured data cause no policy violation', async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    window.violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.violations.push(e.effectiveDirective + ' ' + e.blockedURI));
+  });
+  await page.goto(baseURL);
+  await expect(page.locator('#toValue')).not.toHaveValue('');
+  const data = await page.evaluate(() => JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent));
+  expect(data['@type']).toBe('WebApplication');
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', POLICY);
+  expect(await page.evaluate(() => window.violations)).toEqual([]);
+});

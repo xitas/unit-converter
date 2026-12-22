@@ -121,3 +121,17 @@ test('math and mixed units in the box, with a note saying how they were read', a
   await expect(from).toHaveAttribute('aria-invalid', 'true');
   await expect(app.locator('#toValue')).toHaveValue('');
 });
+
+test('switching category after typing units carries the number, not the units', async ({ app }) => {
+  await app.locator('#fromUnit').selectOption('ft');
+  await app.locator('#fromValue').fill('5 ft 3 in');
+  await expect(app.locator('#fromError')).toHaveText('Read as 5.25 ft');
+  await app.locator('#categories button', { hasText: 'Volume' }).click();
+  await expect(app.locator('#fromValue')).toHaveValue('5.25');
+  await expect(app.locator('#fromError')).toBeHidden();
+  await expect(app.locator('#toValue')).not.toHaveValue('');
+  // A plain typed number is carried as typed, as before.
+  await app.locator('#fromValue').fill('1,234.5');
+  await app.locator('#categories button', { hasText: 'Mass' }).click();
+  await expect(app.locator('#fromValue')).toHaveValue('1,234.5');
+});

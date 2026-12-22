@@ -183,7 +183,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .search-main.active .where { color: var(--accent-fg); }
 
 /* Category chips: wrapped on wide screens, one scrolling row on phones */
-.cats-wrap { position: relative; }
+/* The chips are made by script: their space is kept from the start, so
+   nothing below moves when they appear (two rows at the page's width). */
+.cats-wrap { position: relative; min-height: 72px; }
 .cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .cats button { height: 32px; padding: 0 14px; flex: none; }
 .cats-wrap::before, .cats-wrap::after {
@@ -308,7 +310,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 /* Formula bar */
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.formula { margin: 0; min-width: 0; font-family: var(--font-code); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.formula { margin: 0; min-width: 0; font-family: var(--font-code); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-height: 1.5em; flex: 1 1 16em; }
+/* The formula line keeps one line and its width from the start, so the
+   buttons beside or below it don't move when it fills in. */
 .bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 2px; }
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -357,6 +361,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .results .is-from { border-style: dashed; border-color: var(--fg); }
 
 .foot { color: var(--muted); font-size: 12px; }
+/* The footer sits under the unit list, which the script fills in: it shows
+   once the page is ready, so it isn't seen jumping down. */
+html:not([data-ready]) .foot { visibility: hidden; }
 
 @media (max-width: 640px) {
   .pair-list { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
@@ -364,6 +371,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   .pair-title { width: auto; }
   /* The padding leaves room for the focus outline, which a scrolling
      row would otherwise clip; the negative margin keeps the layout. */
+  .cats-wrap { min-height: 32px; }
   .cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 40px; padding: 4px; margin: -4px; }
   .cats::-webkit-scrollbar { display: none; }
   .converter { grid-template-columns: minmax(0, 1fr); }

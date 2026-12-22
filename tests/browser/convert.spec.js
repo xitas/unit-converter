@@ -56,3 +56,19 @@ test('changing units after typing in To keeps the typed value and recalculates F
   await expect(app.locator('#toValue')).toHaveValue('1');
   await expect(app.locator('#fromValue')).toHaveValue('0.3048');
 });
+
+for (const [name, viewport] of [['desktop', { width: 1350, height: 940 }], ['a 412 px phone', { width: 412, height: 823 }]]) {
+  test('nothing moves while the page loads on ' + name, async ({ page, baseURL, browserName }) => {
+    test.skip(browserName !== 'chromium', 'layout shifts are measured in Chromium');
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      window.shifts = 0;
+      new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.shifts += e.value; })
+        .observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(baseURL);
+    await expect(page.locator('#results button').first()).toBeVisible();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await page.evaluate(() => window.shifts)).toBe(0);
+  });
+}
