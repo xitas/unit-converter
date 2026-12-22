@@ -26,15 +26,21 @@ const GALLON_US = INCH.pow(3).mul(F(231)).mul(F(1000)); // L, 231 in³
 /* [id, name, symbol, exact factor in base units]. */
 const TABLE = {
   length: { base: 'm', from: 'km', to: 'mi', units: [
+    ['nm', 'Nanometer', 'nm', F(10).pow(-9)],
+    ['um', 'Micrometer', 'µm', F(10).pow(-6)],
     ['mm', 'Millimeter', 'mm', q('0.001')],
     ['cm', 'Centimeter', 'cm', q('0.01')],
     ['m', 'Meter', 'm', F(1)],
     ['km', 'Kilometer', 'km', F(1000)],
+    ['mil', 'Mil (thousandth of an inch)', 'mil', INCH.div(F(1000))],
     ['in', 'Inch', 'in', INCH],
     ['ft', 'Foot', 'ft', FOOT],
     ['yd', 'Yard', 'yd', FOOT.mul(F(3))],
+    ['fur', 'Furlong', 'fur', FOOT.mul(F(3 * 220))],         // 220 yd
     ['mi', 'Mile', 'mi', FOOT.mul(F(5280))],
-    ['nmi', 'Nautical mile', 'nmi', F(1852)]] },
+    ['nmi', 'Nautical mile', 'nmi', F(1852)],
+    ['au', 'Astronomical unit', 'au', F(149597870700)],     // IAU 2012 B2
+    ['ly', 'Light-year', 'ly', F(299792458).mul(F(36525, 100)).mul(F(86400))]] }, // c × Julian year
   mass: { base: 'kg', from: 'kg', to: 'lb', units: [
     ['mg', 'Milligram', 'mg', q('1e-6')],
     ['g', 'Gram', 'g', q('0.001')],

@@ -41,15 +41,23 @@ var Units = (function () {
     {
       id: 'length', label: 'Length', from: 'km', to: 'mi', // base: meter
       units: [
+        u('nm', 'Nanometer', 'nm', q('1e-9'), src('1 nm = 0.000000001 m', SI)),
+        u('um', 'Micrometer', 'µm', q('1e-6'), src('1 µm = 0.000001 m', SI)),
         u('mm', 'Millimeter', 'mm', q('0.001'), src('1 mm = 0.001 m', SI)),
         u('cm', 'Centimeter', 'cm', q('0.01'), src('1 cm = 0.01 m', SI)),
         u('m', 'Meter', 'm', F(1), src('The SI base unit of length', SI)),
         u('km', 'Kilometer', 'km', F(1000), src('1 km = 1000 m', SI)),
+        u('mil', 'Mil (thousandth of an inch)', 'mil', IN.div(F(1000)), src('1 mil = 0.001 in = 0.0000254 m', SP811)),
         u('in', 'Inch', 'in', IN, src('1 in = 0.0254 m', SP811)),
         u('ft', 'Foot', 'ft', FT, src('1 ft = 0.3048 m', SP811)),
         u('yd', 'Yard', 'yd', q('0.9144'), src('1 yd = 0.9144 m', SP811)),
+        u('fur', 'Furlong', 'fur', FT.mul(F(660)), src('1 furlong = 660 ft = 201.168 m', HB44)),
         u('mi', 'Mile', 'mi', MI, src('1 mi = 1609.344 m', SP811)),
-        u('nmi', 'Nautical mile', 'nmi', F(1852), src('1 nmi = 1852 m', SP811))
+        u('nmi', 'Nautical mile', 'nmi', F(1852), src('1 nmi = 1852 m', SP811)),
+        u('au', 'Astronomical unit', 'au', F(149597870700), src('1 au = 149 597 870 700 m', IAU)),
+        u('ly', 'Light-year', 'ly', F(299792458).mul(q('365.25')).mul(F(86400)),
+          src('1 ly = 299 792 458 m/s × 365.25 d = 9 460 730 472 580 800 m', IAU,
+            { note: 'The distance light travels in a vacuum in one Julian year (365.25 days).' }))
       ]
     },
     {

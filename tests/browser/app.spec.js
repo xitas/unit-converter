@@ -12,7 +12,7 @@ test('loads every script in order and shows the default conversion', async ({ ap
   await expect(app.locator('#toUnit')).toHaveValue('mi');
   await expect(app.locator('#toValue')).toHaveValue('0.621371');
   await expect(app.locator('#formula')).toHaveText('1 km = 0.621371 mi');
-  await expect(app.locator('#results button')).toHaveCount(9);
+  await expect(app.locator('#results button')).toHaveCount(15);
 });
 
 test('converts both ways, swaps, and uses a unit clicked in the list', async ({ app }) => {

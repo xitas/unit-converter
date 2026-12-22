@@ -125,3 +125,13 @@ test('round trips over every unit pair are exact (quick sample)', () => {
   assert.ok(checked > 1000);
   assert.deepEqual(failures, []);
 });
+
+test('known values: length', () => {
+  is('1', 'length', 'mi', 'km', '1.609344');
+  is('1', 'length', 'mil', 'um', '25.4');
+  is('1', 'length', 'fur', 'm', '201.168');
+  is('8', 'length', 'fur', 'mi', '1');
+  is('1', 'length', 'au', 'km', '149597870.7');
+  is('1', 'length', 'ly', 'km', '9460730472580.8');
+  is('1', 'length', 'um', 'nm', '1000');
+});
