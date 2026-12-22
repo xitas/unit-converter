@@ -1,6 +1,6 @@
 /* The page UI: reads and writes the DOM, nothing else.
-   Uses Theme, Fraction, Units, Convert, NumberText and Settings, which load
-   before it. Values are exact Fractions; rounding is only for display.
+   Uses Theme, Fraction, Units, Convert, NumberText, Search, Expression and
+   Settings, which load before it. Values are exact Fractions; rounding is only for display.
    Exposes one global, App. */
 var App = (function () {
   'use strict';
@@ -8,7 +8,6 @@ var App = (function () {
   const CATEGORIES = Units.categories;
   const convert = Convert.convert;
   const fmt = NumberText.format;
-  const read = NumberText.read;
 
   /* ---------- Elements and state ---------- */
   const $ = (id) => document.getElementById(id);
@@ -55,9 +54,12 @@ var App = (function () {
   const exact = (v, a, b) => (a === b ? v : convert(v, a, b));
 
   /* Sets the source from text typed in a box. */
+  /* Math and mixed units are read in the box's unit, so the text is read
+     again whenever that unit changes (see update). */
   function typed(side, text) {
-    const r = read(text, decimal());
-    source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null };
+    const unit = unitById(box(side) === fromVal ? fromSel.value : toSel.value);
+    const r = Expression.read(text, { decimal: decimal(), category: cat, unit });
+    source = { side, text, value: r.value !== undefined ? r.value : null, error: r.error ? r : null, note: r.note || null };
   }
 
   /* Why the source can't be converted, or null. Checked on every update,
@@ -164,6 +166,7 @@ var App = (function () {
   }
 
   function update() {
+    if (source.text !== null) typed(source.side, source.text);
     const u = units();
     const vals = values();
     const side = source.side;
@@ -175,8 +178,12 @@ var App = (function () {
     const why = problem();
     box(side).setAttribute('aria-invalid', String(why !== null));
     box(o).setAttribute('aria-invalid', 'false');
-    errorEl[side].textContent = why || '';
+    // Under the box typed in: why it can't be read, or how it was read.
+    const note = !why && source.note && source.value !== null ? 'Read as ' + show(source.value) + ' ' + u[side].sym : '';
+    errorEl[side].textContent = why || note;
+    errorEl[side].classList.toggle('is-note', !why && note !== '');
     errorEl[o].textContent = '';
+    errorEl[o].classList.remove('is-note');
 
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;

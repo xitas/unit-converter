@@ -186,6 +186,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* Why the input is invalid, in text, under the box. */
 .error { margin: -2px 0 0; font-size: 13px; font-weight: 500; color: var(--fg); }
 .error:empty { display: none; }
+/* How typed math or units were read ("Read as 5.25 ft"): not an error. */
+.error.is-note { font-weight: 400; color: var(--muted); }
 
 .swap {
   width: 40px;

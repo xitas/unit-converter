@@ -15,6 +15,7 @@ const SCRIPTS = [
   ['assets/js/convert.js', 'Convert'],
   ['assets/js/number.js', 'NumberText'],
   ['assets/js/search.js', 'Search'],
+  ['assets/js/expression.js', 'Expression'],
   ['assets/js/settings.js', 'Settings'],
   ['assets/js/app.js', 'App']
 ];

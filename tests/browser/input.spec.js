@@ -81,3 +81,28 @@ test('a message under one box does not move the other box', async ({ app }) => {
   await animationsDone(app);
   expect(await top()).toBe(before);
 });
+
+test('math and mixed units in the box, with a note saying how they were read', async ({ app }) => {
+  const from = app.locator('#fromValue');
+  const note = app.locator('#fromError');
+  await app.locator('#fromUnit').selectOption('ft');
+  await from.fill('5 ft 3 in');
+  await expect(note).toHaveText('Read as 5.25 ft');
+  await expect(note).toHaveClass(/is-note/);
+  await expect(from).toHaveAttribute('aria-invalid', 'false');
+  await expect(app.locator('#toValue')).toHaveValue('0.000994318');
+
+  // Changing the unit reads the same text again in the new unit.
+  await app.locator('#fromUnit').selectOption('m');
+  await expect(note).toHaveText('Read as 1.6002 m');
+
+  await from.fill('2 × (3 + 1)');
+  await expect(note).toHaveText('Read as 8 m');
+  await expect(app.locator('#toValue')).toHaveValue('0.00497097');
+
+  await from.fill('5 fot');
+  await expect(note).toHaveText('Unknown unit fot — did you mean ft?');
+  await expect(note).not.toHaveClass(/is-note/);
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
+  await expect(app.locator('#toValue')).toHaveValue('');
+});
