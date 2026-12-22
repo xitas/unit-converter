@@ -152,7 +152,7 @@ Add a new category by adding an object with `id`, `label`, the default `from` an
 
 - Volume units are US customary (US gallon, cup, pint and so on).
 - A year is 365.25 days.
-- KB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
+- kB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
 - Results are rounded to the chosen number of significant digits. Numbers from 0.000001 up to 1e15 are written in full; smaller and larger ones in exponent notation (1.5e-7, 2e+20).
 - Typing: the decimal separator is a period or a comma (your choice). The other one, or a space, may separate thousands in groups of three: 1,234.5 or 1 234.5 with a period, 1.234,5 with a comma. Exponents such as 1e3 work; 0x, 0b and 0o numbers don't.
 - Temperatures below absolute zero are rejected.

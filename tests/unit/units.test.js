@@ -23,8 +23,7 @@ const POUND = q('0.45359237');   // kg
 const GRAVITY = q('9.80665');    // m/s²
 const GALLON_US = INCH.pow(3).mul(F(231)).mul(F(1000)); // L, 231 in³
 
-/* [id, name, symbol, exact factor in base units]. A null symbol is
-   checked in known-bugs.test.js instead. */
+/* [id, name, symbol, exact factor in base units]. */
 const TABLE = {
   length: { base: 'm', from: 'km', to: 'mi', units: [
     ['mm', 'Millimeter', 'mm', q('0.001')],
@@ -86,7 +85,7 @@ const TABLE = {
   data: { base: 'b', from: 'gb', to: 'mb', units: [
     ['bit', 'Bit', 'bit', F(1, 8)],
     ['b', 'Byte', 'B', F(1)],
-    ['kb', 'Kilobyte (1,000 B)', null, F(1000)],
+    ['kb', 'Kilobyte (1,000 B)', 'kB', F(1000)], // SI prefix kilo: lowercase k
     ['mb', 'Megabyte', 'MB', F(10).pow(6)],
     ['gb', 'Gigabyte', 'GB', F(10).pow(9)],
     ['tb', 'Terabyte', 'TB', F(10).pow(12)],
@@ -126,7 +125,7 @@ test('every unit has exactly the expected id, name, symbol and exact factor', ()
     for (const [id, name, sym, factor] of want.units) {
       const u = unit(c.id, id);
       assert.equal(u.name, name, id);
-      if (sym !== null) assert.equal(u.sym, sym, id);
+      assert.equal(u.sym, sym, id);
       assert.ok(Fraction.isFraction(u.f), id + ' factor is a Fraction');
       assert.ok(u.f.eq(factor), id + ' factor ' + u.f + ' is not ' + factor);
     }

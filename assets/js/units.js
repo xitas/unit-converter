@@ -118,7 +118,7 @@ var Units = (function () {
       units: [
         lin('bit', 'Bit', 'bit', '0.125'),
         lin('b', 'Byte', 'B', '1'),
-        lin('kb', 'Kilobyte (1,000 B)', 'KB', '1e3'),
+        lin('kb', 'Kilobyte (1,000 B)', 'kB', '1e3'),
         lin('mb', 'Megabyte', 'MB', '1e6'),
         lin('gb', 'Gigabyte', 'GB', '1e9'),
         lin('tb', 'Terabyte', 'TB', '1e12'),

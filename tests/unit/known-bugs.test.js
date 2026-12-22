@@ -6,7 +6,6 @@
 // Bugs that need a page are in tests/browser/known-bugs.spec.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Units = require('../../assets/js/units.js');
 
 const BUGS = [];
 
@@ -22,11 +21,4 @@ test('every known bug in this file still fails', () => {
   assert.deepEqual(fixed.map((b) => b.name), [], 'fixed now: move these checks into the regular tests');
 });
 
-const unit = (catId, unitId) => Units.categories.find((c) => c.id === catId).units.find((u) => u.id === unitId);
-
-/* ---------- Unit data ---------- */
-
-// SI prefix kilo is a lowercase k (SI Brochure; IEC 80000-13).
-bug('the kilobyte symbol is kB, with the SI prefix k', () => {
-  assert.equal(unit('data', 'kb').sym, 'kB');
-});
+// None at the moment. Add a check with bug(name, () => { ... }).
