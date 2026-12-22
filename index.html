@@ -86,6 +86,8 @@
       </div>
     </header>
 
+    <p id="linkNote" class="link-note" role="status"></p>
+
     <!-- Find a unit in any category, or convert right here ("5 km to mi"). -->
     <div class="search">
       <label class="visually-hidden" for="search">Find a unit</label>
@@ -177,6 +179,7 @@
         <label class="check" for="mixed"><input id="mixed" type="checkbox"> Show mixed units</label>
         <button id="favorite" class="btn-plain" type="button" aria-pressed="false"><span aria-hidden="true" class="star">☆</span> Favorite</button>
         <button id="copy" class="btn" type="button">Copy result</button>
+        <button id="copyLink" class="btn-plain" type="button">Copy link</button>
       </div>
     </div>
 
@@ -198,6 +201,7 @@
        number.js   NumberText  parsing and formatting numbers
        search.js   Search      finding units by name, symbol and alias
        expression.js Expression reading math and mixed units
+       link.js     Link        share links in the address hash
        settings.js Settings    saving and loading settings
        app.js      App         page UI only (uses all of the above) -->
   <script src="assets/js/fraction.js" defer></script>
@@ -206,6 +210,7 @@
   <script src="assets/js/number.js" defer></script>
   <script src="assets/js/search.js" defer></script>
   <script src="assets/js/expression.js" defer></script>
+  <script src="assets/js/link.js" defer></script>
   <script src="assets/js/settings.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </body>

@@ -33,6 +33,8 @@ var App = (function () {
   const recentList = $('recentList');
   const extraEl = $('toExtra');
   const copyBtn = $('copy');
+  const copyLinkBtn = $('copyLink');
+  const linkNote = $('linkNote');
   const errorEl = { from: $('fromError'), to: $('toError') };
   const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
   const noteEl = { from: $('fromNote'), to: $('toNote') };
@@ -384,14 +386,15 @@ var App = (function () {
     update();
   });
 
-  // One timer for the label, restarted by each click, so every click gets
-  // the full message.
-  let copyTimer = null;
-  function copyLabel(text, ms) {
-    clearTimeout(copyTimer);
-    copyBtn.textContent = text;
-    copyTimer = setTimeout(() => { copyBtn.textContent = 'Copy result'; }, ms);
+  // One timer per button for its label, restarted by each click, so every
+  // click gets the full message.
+  const labelTimers = new Map();
+  function flashLabel(btn, text, rest, ms) {
+    clearTimeout(labelTimers.get(btn));
+    btn.textContent = text;
+    labelTimers.set(btn, setTimeout(() => { btn.textContent = rest; }, ms));
   }
+  const copyLabel = (text, ms) => flashLabel(copyBtn, text, 'Copy result', ms);
 
   copyBtn.addEventListener('click', () => {
     const text = toVal.value + ' ' + unitById(toSel.value).sym;
@@ -524,6 +527,37 @@ var App = (function () {
     favoriteBtn.focus();
   });
 
+  /* ---------- Share links ---------- */
+  /* Only this button makes a link; typing never changes the address. */
+  copyLinkBtn.addEventListener('click', () => {
+    const u = units();
+    const hash = Link.make({ category: cat, from: u.from, to: u.to, value: values().from });
+    const url = location.href.split('#')[0] + '#' + hash;
+    const done = () => { linkNote.textContent = ''; flashLabel(copyLinkBtn, 'Link copied', 'Copy link', 1500); };
+    const fallback = () => { linkNote.textContent = 'Copy this link: ' + url; };
+    try {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  /* Opens the conversion in the address hash, if any. */
+  function openLink() {
+    const link = Link.parse(location.hash);
+    if (!link) return;
+    linkNote.textContent = Link.note(link);
+    if (link.category && link.category !== cat) {
+      passing = true;
+      setCategory(link.category);
+      passing = false;
+    }
+    if (link.from) fromSel.value = link.from.id;
+    if (link.to) toSel.value = link.to.id;
+    if (fromSel.value === toSel.value) toSel.value = cat.to !== fromSel.value ? cat.to : cat.from;
+    if (link.value) source = { side: 'from', text: null, value: link.value, error: null, note: null };
+    update();
+  }
+  window.addEventListener('hashchange', openLink);
+
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');
   const themeButtons = Array.from(themeEl.querySelectorAll('button[data-choice]'));
@@ -554,6 +588,7 @@ var App = (function () {
   fillSelects();
   typed('from', fromVal.value);
   update();
+  openLink();
   started = true;
 
   /* update redraws the page; values gives the exact numbers behind both
