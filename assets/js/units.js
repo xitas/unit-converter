@@ -389,6 +389,13 @@ var Units = (function () {
     for (const unit of c.units) unit.aliases = (ALIASES[c.id] && ALIASES[c.id][unit.id]) || [];
   }
 
+  /* Mixed units for results, largest first: ft + in, lb + oz, st + lb and
+     h + min + s. */
+  const MIXED = { length: [['ft', 'in']], mass: [['lb', 'oz'], ['st', 'lb']], time: [['h', 'min', 's']] };
+  for (const c of categories) {
+    c.mixed = (MIXED[c.id] || []).map((ids) => ids.map((id) => c.units.find((x) => x.id === id)));
+  }
+
   /* Units people measure in fractions (3/16 in, 1/2 cup): the page can
      show the nearest 1/64 for these. */
   const FRACTIONS = {

@@ -20,7 +20,7 @@ const broken = {
 };
 
 // Every setting with its default; tests below spell out only what differs.
-const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false };
+const DEFAULTS = { cat: 'length', prec: '6', decimal: 'auto', style: 'auto', fractions: false, mixed: false };
 const with_ = (o) => Object.assign({}, DEFAULTS, o);
 const stored = (s) => JSON.parse(s.data['unit-converter.settings']);
 
@@ -69,6 +69,7 @@ test('every loaded value is checked, with defaults for anything invalid', () => 
   assert.deepEqual(load('{"style":"roman"}'), DEFAULTS);
   assert.deepEqual(load('{"style":"scientific"}'), with_({ style: 'scientific' }));
   assert.deepEqual(load('{"fractions":true}'), with_({ fractions: true }));
+  assert.deepEqual(load('{"mixed":true,"fractions":"true"}'), with_({ mixed: true }));
   for (const bad of ['"yes"', '1', 'null', '{}']) assert.deepEqual(load('{"fractions":' + bad + '}'), DEFAULTS, bad);
   assert.deepEqual(load('{"cat":["mass"],"prec":{},"decimal":null}'), DEFAULTS);
   assert.deepEqual(load('{"cat":"__proto__","prec":"constructor"}'), DEFAULTS);

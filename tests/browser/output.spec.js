@@ -22,3 +22,19 @@ test('fractions for inches, cups and similar units, when switched on', async ({ 
   await expect(extra).toBeHidden();
   await app.locator('#fractions').uncheck();
 });
+
+test('mixed units for results, when switched on, together with fractions', async ({ app }) => {
+  const extra = app.locator('#toExtra');
+  await app.locator('#mixed').check();
+  await app.locator('#fromUnit').selectOption('m');
+  await app.locator('#toUnit').selectOption('in');
+  await app.locator('#fromValue').fill('1.6002');
+  await expect(extra).toHaveText('= 5 ft 3 in');
+  await app.locator('#fractions').check();
+  await expect(extra).toHaveText('= 63 in\n= 5 ft 3 in');
+
+  await app.locator('#categories button', { hasText: 'Time' }).click();
+  await app.locator('#fromValue').fill('1.01694444444');   // hours: 3660.999999984 s
+  await app.locator('#toUnit').selectOption('s');
+  await expect(extra).toHaveText('≈ 1 h 1 min 1 s');
+});

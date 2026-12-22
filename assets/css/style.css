@@ -189,7 +189,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* How typed math or units were read ("Read as 5.25 ft"): not an error. */
 .error.is-note { font-weight: 400; color: var(--muted); }
 /* The result as a fraction or in mixed units, under the To box. */
-.extra { margin: -2px 0 0; font-family: var(--font-code); font-size: 13px; color: var(--fg); }
+.extra { margin: -2px 0 0; font-family: var(--font-code); font-size: 13px; color: var(--fg); white-space: pre-line; }
 .extra:empty { display: none; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }

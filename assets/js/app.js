@@ -25,6 +25,7 @@ var App = (function () {
   const decimalSel = $('decimal');
   const styleSel = $('style');
   const fractionsBox = $('fractions');
+  const mixedBox = $('mixed');
   const extraEl = $('toExtra');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
@@ -99,7 +100,8 @@ var App = (function () {
   /* ---------- Saved settings (optional) ---------- */
   const load = () => Settings.load();
   const save = () => Settings.save({
-    cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value, fractions: fractionsBox.checked
+    cat: cat.id, prec: precSel.value, decimal: decimalSel.value, style: styleSel.value,
+    fractions: fractionsBox.checked, mixed: mixedBox.checked
   });
 
   /* ---------- Rendering ---------- */
@@ -198,12 +200,24 @@ var App = (function () {
     renderResults(u, vals);
   }
 
-  /* The result again, as the nearest fraction for units people measure in
-     fractions ("≈ 3 3/16 in, off by 0.0002"), when that is switched on. */
+  /* The result again, when switched on: as the nearest fraction for units
+     people measure in fractions ("≈ 3 3/16 in, off by 0.0002"), and in
+     mixed units ("= 5 ft 3 in"). One line each. */
   function extra(unit, value) {
-    if (value === null || !fractionsBox.checked || !unit.fractions) return '';
-    return NumberText.fractionNote(value, unit.sym, decimal());
+    if (value === null) return '';
+    const lines = [];
+    if (fractionsBox.checked && unit.fractions) lines.push(NumberText.fractionNote(value, unit.sym, decimal()));
+    const chain = mixedBoxChain(unit);
+    if (chain) {
+      // The last part is rounded as the page rounds everything else.
+      const r = Convert.split(value, unit, chain, (v) => NumberText.parse(show(v), decimal()));
+      const parts = r.parts.slice(r.parts.findIndex((p, i) => !p.value.isZero() || i === r.parts.length - 1));
+      const text = parts.map((p) => show(p.value) + ' ' + p.unit.sym).join(' ');
+      lines.push((r.exact ? '= ' : '\u2248 ') + (r.negative ? '-' : '') + text);
+    }
+    return lines.join('\n');
   }
+  const mixedBoxChain = (unit) => (mixedBox.checked ? Convert.mixedChain(cat, unit) : null);
 
   /* The note behind the ⓘ button: "1 ft = 0.3048 m exactly. Source: …". */
   function sourceText(unit) {
@@ -270,6 +284,7 @@ var App = (function () {
   precSel.addEventListener('change', () => { update(); save(); });
   styleSel.addEventListener('change', () => { update(); save(); });
   fractionsBox.addEventListener('change', () => { update(); save(); });
+  mixedBox.addEventListener('change', () => { update(); save(); });
   // Typed text is read again with the new separator.
   decimalSel.addEventListener('change', () => {
     if (source.text !== null) typed(source.side, source.text);
@@ -337,6 +352,7 @@ var App = (function () {
   decimalSel.value = saved.decimal;
   styleSel.value = saved.style;
   fractionsBox.checked = saved.fractions;
+  mixedBox.checked = saved.mixed;
   decimalSel.options[0].textContent = 'Auto (' + (browserDecimal === ',' ? 'comma' : 'period') + ')';
   cat = CATEGORIES.find((c) => c.id === saved.cat);
   renderCategories();
