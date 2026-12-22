@@ -31,8 +31,8 @@ const TYPES = {
 /* Walk the path one segment at a time and require each name to exist with
    exactly this case. Returns the absolute path, or null. Hidden names (such
    as .git) and dot segments are never served. */
-function resolveExact(relPath) {
-  let current = ROOT;
+function resolveExact(relPath, root) {
+  let current = root;
   for (const seg of relPath.split('/')) {
     if (seg === '') continue;
     if (seg.startsWith('.') || seg.includes('\\')) return null;
@@ -49,7 +49,7 @@ function send(res, status, body, headers) {
   res.end(body);
 }
 
-function handle(req, res) {
+function handle(root, req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
 
   let pathname;
@@ -62,13 +62,13 @@ function handle(req, res) {
   if (pathname === PREFIX.slice(0, -1)) return send(res, 301, '', { Location: PREFIX });
   if (!pathname.startsWith(PREFIX)) return send(res, 404, 'Not found');
 
-  let file = resolveExact(pathname.slice(PREFIX.length));
+  let file = resolveExact(pathname.slice(PREFIX.length), root);
   if (!file) return send(res, 404, 'Not found');
 
   let stat = fs.statSync(file);
   if (stat.isDirectory()) {
     if (!pathname.endsWith('/')) return send(res, 301, '', { Location: pathname + '/' });
-    file = resolveExact(pathname.slice(PREFIX.length) + 'index.html');
+    file = resolveExact(pathname.slice(PREFIX.length) + 'index.html', root);
     if (!file) return send(res, 404, 'Not found');
     stat = fs.statSync(file);
   }
@@ -79,8 +79,11 @@ function handle(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
-function createServer() {
-  return http.createServer(handle);
+/* A server for the project, or for another folder ({ root }): the update
+   test publishes a new version into a copy of the site. */
+function createServer(options) {
+  const root = path.resolve((options && options.root) || ROOT);
+  return http.createServer((req, res) => handle(root, req, res));
 }
 
 if (require.main === module) {

@@ -642,8 +642,61 @@ var App = (function () {
     }
     // Relative, so on GitHub Pages it is /unit-converter/sw.js with the
     // scope /unit-converter/.
-    worker.register('sw.js', { scope: './' }).catch(() => { /* no offline use; everything else works */ });
+    worker.register('sw.js', { scope: './' }).then((reg) => {
+      // A new version waits; it's offered only when this page already runs
+      // on an older one (not on the first visit).
+      const offer = (w) => { if (w && worker.controller) showUpdate(w); };
+      offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+      });
+      // Look for a new version now and then, and when the page comes back.
+      const check = () => reg.update().catch(() => {});
+      setInterval(check, 60 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => { /* no offline use; everything else works */ });
+    worker.addEventListener('controllerchange', () => {
+      if (reloading) location.reload();
+    });
   }
+
+  /* ---------- Updates: "A new version is available." ----------
+     Never reloads by itself. Reload keeps the conversion: it goes into the
+     address hash, as Copy link makes it, and comes back like a share link. */
+  const updateBar = $('updateBar');
+  const updateText = $('updateText');
+  let waitingWorker = null;
+  let reloading = false;
+  let focusBeforeUpdate = null;
+
+  function showUpdate(w) {
+    waitingWorker = w;
+    updateBar.hidden = false;
+    // Set after showing, so screen readers announce it.
+    updateText.textContent = 'A new version is available.';
+  }
+
+  function hideUpdate() {
+    updateBar.hidden = true;
+    updateText.textContent = '';
+    if (focusBeforeUpdate && focusBeforeUpdate.isConnected) focusBeforeUpdate.focus();
+  }
+
+  function reloadForUpdate() {
+    $('updateReload').disabled = true;
+    const u = units();
+    const hash = Link.make({ category: cat, from: u.from, to: u.to, value: values().from });
+    try { history.replaceState(history.state, '', '#' + hash); } catch (e) { /* not allowed here */ }
+    if (!waitingWorker) { location.reload(); return; }
+    reloading = true;
+    // The new version takes over; controllerchange then reloads the page.
+    waitingWorker.postMessage({ type: 'skip-waiting' });
+  }
+
+  document.addEventListener('focusin', (e) => { if (!updateBar.contains(e.target)) focusBeforeUpdate = e.target; });
+  $('updateReload').addEventListener('click', reloadForUpdate);
+  $('updateLater').addEventListener('click', hideUpdate);
 
   /* ---------- Theme switch (Theme comes from the inline script) ---------- */
   const themeEl = $('theme');

@@ -205,6 +205,13 @@
     </footer>
   </main>
 
+  <!-- A new version is ready: the user decides when to reload. -->
+  <div id="updateBar" class="update-bar" hidden>
+    <span id="updateText" role="status"></span>
+    <button id="updateReload" class="btn" type="button">Reload</button>
+    <button id="updateLater" class="btn-plain" type="button">Not now</button>
+  </div>
+
   <!-- Plain scripts, run in this order. Each exposes one global
        (Theme comes first, from the inline script in <head>):
        fraction.js Fraction    exact fractions (BigInt)
