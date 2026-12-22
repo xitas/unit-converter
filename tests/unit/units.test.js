@@ -108,14 +108,18 @@ const TABLE = {
     ['dec', 'Decade', 'dec', q('365.25').mul(F(10)).mul(F(86400))]] },
   data: { base: 'b', from: 'gb', to: 'mb', units: [
     ['bit', 'Bit', 'bit', F(1, 8)],
+    ['kbit', 'Kilobit', 'kbit', F(1000).div(F(8))],
+    ['mbit', 'Megabit', 'Mbit', F(10).pow(6).div(F(8))],
     ['b', 'Byte', 'B', F(1)],
     ['kb', 'Kilobyte (1,000 B)', 'kB', F(1000)], // SI prefix kilo: lowercase k
     ['mb', 'Megabyte', 'MB', F(10).pow(6)],
     ['gb', 'Gigabyte', 'GB', F(10).pow(9)],
     ['tb', 'Terabyte', 'TB', F(10).pow(12)],
+    ['pb', 'Petabyte', 'PB', F(10).pow(15)],
     ['kib', 'Kibibyte (1,024 B)', 'KiB', F(2).pow(10)],
     ['mib', 'Mebibyte', 'MiB', F(2).pow(20)],
-    ['gib', 'Gibibyte', 'GiB', F(2).pow(30)]] },
+    ['gib', 'Gibibyte', 'GiB', F(2).pow(30)],
+    ['pib', 'Pebibyte', 'PiB', F(2).pow(50)]] },
   energy: { base: 'j', from: 'kcal', to: 'kj', units: [
     ['j', 'Joule', 'J', F(1)],
     ['kj', 'Kilojoule', 'kJ', F(1000)],

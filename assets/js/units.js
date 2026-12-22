@@ -173,14 +173,18 @@ var Units = (function () {
       id: 'data', label: 'Data', from: 'gb', to: 'mb', // base: byte
       units: [
         u('bit', 'Bit', 'bit', F(1, 8), src('1 bit = 1/8 B', IEC)),
+        u('kbit', 'Kilobit', 'kbit', F(125), src('1 kbit = 1000 bit = 125 B', IEC)),
+        u('mbit', 'Megabit', 'Mbit', F(125000), src('1 Mbit = 1 000 000 bit = 125 000 B', IEC)),
         u('b', 'Byte', 'B', F(1), src('1 B = 8 bit', IEC)),
         u('kb', 'Kilobyte (1,000 B)', 'kB', F(1000), src('1 kB = 1000 B (SI prefix kilo)', IEC)),
         u('mb', 'Megabyte', 'MB', q('1e6'), src('1 MB = 1 000 000 B', IEC)),
         u('gb', 'Gigabyte', 'GB', q('1e9'), src('1 GB = 10⁹ B', IEC)),
         u('tb', 'Terabyte', 'TB', q('1e12'), src('1 TB = 10¹² B', IEC)),
+        u('pb', 'Petabyte', 'PB', q('1e15'), src('1 PB = 10¹⁵ B', IEC)),
         u('kib', 'Kibibyte (1,024 B)', 'KiB', F(1024), src('1 KiB = 2¹⁰ B = 1024 B (binary prefix kibi)', IEC)),
         u('mib', 'Mebibyte', 'MiB', F(1024).pow(2), src('1 MiB = 2²⁰ B = 1 048 576 B', IEC)),
-        u('gib', 'Gibibyte', 'GiB', F(1024).pow(3), src('1 GiB = 2³⁰ B', IEC))
+        u('gib', 'Gibibyte', 'GiB', F(1024).pow(3), src('1 GiB = 2³⁰ B', IEC)),
+        u('pib', 'Pebibyte', 'PiB', F(1024).pow(5), src('1 PiB = 2⁵⁰ B', IEC))
       ]
     },
     {

@@ -168,3 +168,11 @@ test('known values: area and time', () => {
   is('1', 'time', 'usec', 'nsec', '1000');
   is('1', 'time', 's', 'nsec', '1000000000');
 });
+
+test('known values: data', () => {
+  is('1', 'data', 'pib', 'b', '1125899906842624');
+  is('1', 'data', 'pb', 'tb', '1000');
+  is('1', 'data', 'mbit', 'kbit', '1000');
+  is('8', 'data', 'mbit', 'mb', '1');
+  is('1', 'data', 'kb', 'kbit', '8');
+});
