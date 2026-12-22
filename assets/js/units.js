@@ -38,6 +38,9 @@ var Units = (function () {
   const GAL_UK = q('4.54609');     // L, imperial gallon
   const HG = q('13595.1');         // kg/m³, conventional density of mercury
   const BTU = q('1055.05585262');  // J, International Table BTU
+  // π is irrational: this is π to 50 decimal places, accurate to 51
+  // significant digits. Only the radian needs it.
+  const PI = q('3.14159265358979323846264338327950288419716939937510');
 
   const categories = [
     {
@@ -228,10 +231,22 @@ var Units = (function () {
           src('1 inHg = 13 595.1 kg/m³ × 9.806 65 m/s² × 0.0254 m = 3386.388 640 341 Pa', SP811,
             { note: 'Conventional: mercury at 0 °C under standard gravity.' }))
       ]
+    },
+    {
+      id: 'angle', label: 'Angle', from: 'deg', to: 'rad', // base: turn
+      units: [
+        u('arcsec', 'Arcsecond', '″', F(1, 1296000), src('1″ = 1/60′ = 1/1 296 000 turn', SI)),
+        u('arcmin', 'Arcminute', '′', F(1, 21600), src('1′ = 1/60° = 1/21 600 turn', SI)),
+        u('deg', 'Degree', '°', F(1, 360), src('1° = 1/360 turn = π/180 rad', SI)),
+        u('grad', 'Gradian', 'gon', F(1, 400), src('1 gon = 1/400 turn', SP811)),
+        u('rad', 'Radian', 'rad', F(1, 2).div(PI), src('1 rad = 1/(2π) turn', SI,
+          { exact: false, note: 'π is irrational, so this uses π to 50 decimal places: accurate to more than 40 significant digits.' })),
+        u('turn', 'Turn', 'tr', F(1), src('1 turn = 360° = 2π rad, a full circle', SI))
+      ]
     }
   ];
 
-  return { categories, SOURCES };
+  return { categories, SOURCES, PI };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Units;

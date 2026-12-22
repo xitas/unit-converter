@@ -196,3 +196,13 @@ test('known values: pressure', () => {
   is('1', 'pressure', 'inhg', 'mmhg', '25.4');
   is('1', 'pressure', 'mmhg', 'pa', '133.322387415');
 });
+
+test('known values: angle', () => {
+  is('1', 'angle', 'turn', 'deg', '360');
+  is('90', 'angle', 'deg', 'grad', '100');
+  is('1', 'angle', 'deg', 'arcsec', '3600');
+  is('1', 'angle', 'arcmin', 'arcsec', '60');
+  // 180° is π rad, with the stored π.
+  assert.ok(conv('180', 'angle', 'deg', 'rad').eq(Units.PI));
+  assert.equal(conv('1', 'angle', 'rad', 'deg').toNumber().toFixed(10), '57.2957795131');
+});

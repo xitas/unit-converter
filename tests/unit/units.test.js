@@ -141,7 +141,14 @@ const TABLE = {
     ['atm', 'Atmosphere', 'atm', F(101325)],
     ['torr', 'Torr', 'Torr', F(101325).div(F(760))],
     ['mmhg', 'Millimeter of mercury', 'mmHg', q('13595.1').mul(GRAVITY).mul(q('0.001'))],
-    ['inhg', 'Inch of mercury', 'inHg', q('13595.1').mul(GRAVITY).mul(INCH)]] }
+    ['inhg', 'Inch of mercury', 'inHg', q('13595.1').mul(GRAVITY).mul(INCH)]] },
+  angle: { base: 'turn', from: 'deg', to: 'rad', units: [
+    ['arcsec', 'Arcsecond', '″', F(1, 360 * 60 * 60)],
+    ['arcmin', 'Arcminute', '′', F(1, 360 * 60)],
+    ['deg', 'Degree', '°', F(1, 360)],
+    ['grad', 'Gradian', 'gon', F(1, 400)],
+    ['rad', 'Radian', 'rad', F(1, 2).div(Units.PI)],   // π itself is checked below
+    ['turn', 'Turn', 'tr', F(1)]] }
 };
 
 test('the categories, in order, with their labels and default pairs', () => {
@@ -239,4 +246,20 @@ test('a definition written as "1 sym = number base" matches the stored fraction'
     }
   }
   assert.ok(checked >= 20, checked + ' checked');
+});
+
+// π to 60 decimal places, from any reference table.
+const PI_60 = q('3.141592653589793238462643383279502884197169399375105820974944592');
+
+test('π is accurate to more than 40 digits, and the radian says it is not exact', () => {
+  const error = Units.PI.sub(PI_60).abs().div(PI_60);
+  assert.ok(error.lt(q('1e-50')), 'π relative error ' + error.toNumber());
+  const rad = unit('angle', 'rad');
+  const exactRad = F(1, 2).div(PI_60);
+  assert.ok(rad.f.sub(exactRad).abs().div(exactRad).lt(q('1e-40')), 'radian accurate to 40 digits');
+  assert.equal(rad.source.exact, false);
+  assert.match(rad.source.note, /π/);
+  // Every other unit is exact by definition.
+  const inexact = Units.categories.flatMap((c) => c.units).filter((u) => !u.source.exact).map((u) => u.id);
+  assert.deepEqual(inexact, ['rad']);
 });
