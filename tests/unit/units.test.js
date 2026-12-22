@@ -42,13 +42,18 @@ const TABLE = {
     ['au', 'Astronomical unit', 'au', F(149597870700)],     // IAU 2012 B2
     ['ly', 'Light-year', 'ly', F(299792458).mul(F(36525, 100)).mul(F(86400))]] }, // c × Julian year
   mass: { base: 'kg', from: 'kg', to: 'lb', units: [
+    ['ug', 'Microgram', 'µg', F(10).pow(-9)],
     ['mg', 'Milligram', 'mg', q('1e-6')],
     ['g', 'Gram', 'g', q('0.001')],
     ['kg', 'Kilogram', 'kg', F(1)],
     ['t', 'Metric tonne', 't', F(1000)],
+    ['gr', 'Grain', 'gr', q('64.79891').div(F(1000000))],  // 64.798 91 mg
+    ['ct', 'Carat (metric)', 'ct', F(200).div(F(1000000))],  // 200 mg
     ['oz', 'Ounce', 'oz', POUND.div(F(16))],
     ['lb', 'Pound', 'lb', POUND],
-    ['st', 'Stone', 'st', POUND.mul(F(14))]] },
+    ['st', 'Stone', 'st', POUND.mul(F(14))],
+    ['tonus', 'Ton (US, short)', 'US ton', POUND.mul(F(2000))],
+    ['tonuk', 'Ton (UK, long)', 'UK ton', POUND.mul(F(2240))]] },
   temperature: { base: 'k', from: 'c', to: 'f', units: [
     ['c', 'Celsius', '°C', F(1)],
     ['f', 'Fahrenheit', '°F', F(5, 9)],

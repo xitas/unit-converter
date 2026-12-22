@@ -63,13 +63,19 @@ var Units = (function () {
     {
       id: 'mass', label: 'Mass', from: 'kg', to: 'lb', // base: kilogram
       units: [
+        u('ug', 'Microgram', 'µg', q('1e-9'), src('1 µg = 0.000000001 kg', SI)),
         u('mg', 'Milligram', 'mg', q('1e-6'), src('1 mg = 0.000001 kg', SI)),
         u('g', 'Gram', 'g', q('0.001'), src('1 g = 0.001 kg', SI)),
         u('kg', 'Kilogram', 'kg', F(1), src('The SI base unit of mass', SI)),
         u('t', 'Metric tonne', 't', F(1000), src('1 t = 1000 kg', SI)),
+        u('gr', 'Grain', 'gr', LB.div(F(7000)), src('1 gr = 1/7000 lb = 64.798 91 mg', SP811)),
+        u('ct', 'Carat (metric)', 'ct', q('0.0002'), src('1 ct = 200 mg = 0.0002 kg', SP811,
+          { note: 'The metric carat, for gemstones (not the karat of gold purity).' })),
         u('oz', 'Ounce', 'oz', LB.div(F(16)), src('1 oz = 1/16 lb = 28.349 523 125 g', SP811)),
         u('lb', 'Pound', 'lb', LB, src('1 lb = 0.453 592 37 kg', SP811)),
-        u('st', 'Stone', 'st', LB.mul(F(14)), src('1 st = 14 lb = 6.350 293 18 kg', UK))
+        u('st', 'Stone', 'st', LB.mul(F(14)), src('1 st = 14 lb = 6.350 293 18 kg', UK)),
+        u('tonus', 'Ton (US, short)', 'US ton', LB.mul(F(2000)), src('1 short ton = 2000 lb = 907.184 74 kg', HB44)),
+        u('tonuk', 'Ton (UK, long)', 'UK ton', LB.mul(F(2240)), src('1 long ton = 2240 lb = 1016.046 908 8 kg', UK))
       ]
     },
     {

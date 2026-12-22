@@ -135,3 +135,13 @@ test('known values: length', () => {
   is('1', 'length', 'ly', 'km', '9460730472580.8');
   is('1', 'length', 'um', 'nm', '1000');
 });
+
+test('known values: mass', () => {
+  is('1', 'mass', 'gr', 'mg', '64.79891');
+  is('7000', 'mass', 'gr', 'lb', '1');
+  is('5', 'mass', 'ct', 'g', '1');
+  is('1', 'mass', 'tonus', 'kg', '907.18474');
+  is('1', 'mass', 'tonuk', 'kg', '1016.0469088');
+  is('1', 'mass', 'tonuk', 'tonus', '1.12');
+  is('1', 'mass', 'mg', 'ug', '1000');
+});
