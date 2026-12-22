@@ -10,13 +10,14 @@ const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SCRIPTS = [
+  ['assets/js/fraction.js', 'Fraction'],
   ['assets/js/units.js', 'Units'],
   ['assets/js/convert.js', 'Convert'],
   ['assets/js/number.js', 'NumberText'],
   ['assets/js/settings.js', 'Settings'],
   ['assets/js/app.js', 'App']
 ];
-const PURE = SCRIPTS.slice(0, 4);
+const PURE = SCRIPTS.slice(0, 5);
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
@@ -63,7 +64,7 @@ test('each pure script, run as a plain script, exposes exactly its one global', 
 test('each pure script also loads in Node through module.exports', () => {
   for (const [file] of PURE) {
     const exported = require(path.join(ROOT, file));
-    assert.equal(typeof exported, 'object', file);
+    assert.ok(['object', 'function'].includes(typeof exported), file);
     assert.ok(Object.keys(exported).length > 0, file);
   }
 });

@@ -32,11 +32,11 @@ test('swapping back and forth many times returns exactly the typed value', async
   await app.locator('#toUnit').selectOption('in');
   await app.locator('#fromValue').fill('0.1');
   const start = await app.evaluate(() => App.values());
-  expect(start.from).toBe(0.1);
+  expect(start.from).toBe('1/10');
   for (let i = 0; i < 25; i++) await app.locator('#swap').click();
   // An odd number of swaps: the typed value is now in To, with its unit.
   await expect(app.locator('#toUnit')).toHaveValue('ft');
-  expect(await app.evaluate(() => App.values())).toEqual({ from: start.to, to: 0.1 });
+  expect(await app.evaluate(() => App.values())).toEqual({ from: start.to, to: '1/10' });
   await expect(app.locator('#toValue')).toHaveValue('0.1');
   await app.locator('#swap').click();
   expect(await app.evaluate(() => App.values())).toEqual(start);
@@ -50,7 +50,8 @@ test('rounding is only for display: a higher precision shows more of the same va
   await app.locator('#precision').selectOption('10');
   // 1.23456789 mi in km, from the typed value, not from 1.987.
   await expect(app.locator('#fromValue')).toHaveValue('1.986844426');
-  expect(await app.evaluate(() => App.values().from)).toBe(1.23456789 * 1609.344 / 1000);
+  // Exactly 1.23456789 × 1.609344 = 1.98684442636416.
+  expect(await app.evaluate(() => App.values().from)).toBe('1552222208097/781250000000');
   await expect(app.locator('#toValue')).toHaveValue('1.23456789');
 });
 
@@ -60,7 +61,7 @@ test('clicking another unit in the list keeps the quantity, at full precision', 
   await expect(app.locator('#toUnit')).toHaveValue('ft');
   await expect(app.locator('#toValue')).toHaveValue('5280');
   await app.locator('#results .name').getByText('Mile', { exact: true }).click();
-  const v = await app.evaluate(() => App.values());
-  expect(v.to).toBeCloseTo(1, 14);
+  // Exactly 1 again: no rounding error on the way.
+  expect(await app.evaluate(() => App.values().to)).toBe('1');
   await expect(app.locator('#toValue')).toHaveValue('1');
 });

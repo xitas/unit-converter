@@ -1,5 +1,6 @@
 /* The page UI: reads and writes the DOM, nothing else.
-   Uses Theme, Units, Convert, NumberText and Settings, which load before it.
+   Uses Theme, Fraction, Units, Convert, NumberText and Settings, which load
+   before it. Values are exact Fractions; rounding is only for display.
    Exposes one global, App. */
 var App = (function () {
   'use strict';
@@ -12,6 +13,7 @@ var App = (function () {
   /* ---------- Elements and state ---------- */
   const $ = (id) => document.getElementById(id);
   const catsEl = $('categories');
+  const catsWrap = $('catsWrap');
   const fromVal = $('fromValue');
   const toVal = $('toValue');
   const fromSel = $('fromUnit');
@@ -24,6 +26,8 @@ var App = (function () {
   const decimalSel = $('decimal');
   const copyBtn = $('copy');
   const errorEl = { from: $('fromError'), to: $('toError') };
+  const infoBtn = { from: $('fromInfo'), to: $('toInfo') };
+  const noteEl = { from: $('fromNote'), to: $('toNote') };
 
   let cat = CATEGORIES[0];
 
@@ -40,6 +44,9 @@ var App = (function () {
   const decimal = () => (decimalSel.value === 'comma' ? ',' : decimalSel.value === 'period' ? '.' : browserDecimal);
   const show = (n) => fmt(n, digits(), decimal());
   const unitById = (id) => cat.units.find((u) => u.id === id);
+  /* "Mile (mi)", or "Mile per gallon (US) – mpg (US)" when the symbol has
+     brackets of its own. */
+  const label = (u) => (u.sym.includes('(') ? u.name + ' \u2013 ' + u.sym : u.name + ' (' + u.sym + ')');
   const units = () => ({ from: unitById(fromSel.value), to: unitById(toSel.value) });
   const other = (side) => (side === 'from' ? 'to' : 'from');
   const box = (side) => (side === 'from' ? fromVal : toVal);
@@ -57,10 +64,17 @@ var App = (function () {
      since changing a unit can make a typed value impossible. */
   function problem() {
     if (source.error) return source.error.error;
-    const u = units()[source.side];
-    if (source.value !== null && Convert.belowAbsoluteZero(source.value, u)) {
-      const zero = (u.zero < 0 ? '\u2212' : '') + fmt(Math.abs(u.zero), 10, decimal());
-      return 'Below absolute zero (' + zero + ' ' + u.sym + ')';
+    const u = units();
+    const s = u[source.side];
+    const o = u[other(source.side)];
+    if (source.value === null) return null;
+    if (Convert.belowAbsoluteZero(source.value, s)) {
+      const zero = (s.zero.sign() < 0 ? '\u2212' : '') + fmt(s.zero.abs(), 10, decimal());
+      return 'Below absolute zero (' + zero + ' ' + s.sym + ')';
+    }
+    if (exact(source.value, s, o) === null) {
+      // Zero into or out of a reciprocal unit, such as L/100 km.
+      return show(source.value) + ' ' + s.sym + ' can\u2019t be converted to ' + o.sym + ': it would be infinite.';
     }
     return null;
   }
@@ -90,13 +104,26 @@ var App = (function () {
       b.addEventListener('click', () => setCategory(c));
       catsEl.appendChild(b);
     });
+    // In the scrolling row on phones, keep the chosen chip in view.
+    const chosen = catsEl.querySelector('[aria-pressed="true"]');
+    if (catsEl.scrollWidth > catsEl.clientWidth) {
+      catsEl.scrollLeft = Math.max(0, chosen.offsetLeft - catsEl.offsetLeft - (catsEl.clientWidth - chosen.offsetWidth) / 2);
+    }
+    updateFades();
+  }
+
+  /* Fade the edge of the chip row where more chips are hidden. */
+  function updateFades() {
+    const end = catsEl.scrollWidth - catsEl.clientWidth;
+    catsWrap.classList.toggle('more-left', catsEl.scrollLeft > 1);
+    catsWrap.classList.toggle('more-right', end > 1 && catsEl.scrollLeft < end - 1);
   }
 
   function fillSelects() {
     const options = cat.units.map((u) => {
       const o = document.createElement('option');
       o.value = u.id;
-      o.textContent = u.name + ' (' + u.sym + ')';
+      o.textContent = label(u);
       return o;
     });
     [fromSel, toSel].forEach((sel) => {
@@ -124,7 +151,8 @@ var App = (function () {
       else if (unit === u.from) btn.className = 'is-from';
       btn.innerHTML = '<span class="name"></span><span class="num"></span><span class="sym"></span>';
       btn.querySelector('.name').textContent = unit.name;
-      btn.querySelector('.num').textContent = vals.from === null ? '—' : show(exact(source.value, s, unit));
+      const value = vals.from === null ? null : exact(source.value, s, unit);
+      btn.querySelector('.num').textContent = value === null ? '—' : show(value);
       btn.querySelector('.sym').textContent = unit.sym;
       btn.addEventListener('click', () => useToUnit(unit));
       li.appendChild(btn);
@@ -150,7 +178,27 @@ var App = (function () {
     formulaEl.textContent = formula(u.from, u.to);
     formulaEl.hidden = why !== null;
     copyBtn.disabled = vals.to === null;
+    renderInfo(u);
     renderResults(u, vals);
+  }
+
+  /* The note behind the ⓘ button: "1 ft = 0.3048 m exactly. Source: …". */
+  function sourceText(unit) {
+    const s = unit.source;
+    const exactly = s.exact && /^1 /.test(s.def) ? ' exactly' : '';
+    return s.def + exactly + '.' + (s.note ? ' ' + s.note : '') + ' Source: ' + s.ref + '.';
+  }
+
+  function renderInfo(u) {
+    ['from', 'to'].forEach((side) => {
+      infoBtn[side].setAttribute('aria-label', 'About ' + label(u[side]));
+      noteEl[side].textContent = sourceText(u[side]);
+    });
+  }
+
+  function toggleInfo(side, open) {
+    infoBtn[side].setAttribute('aria-expanded', String(open));
+    noteEl[side].hidden = !open;
   }
 
   /* "1 km = 0.621371 mi", or the real formula for scales with different
@@ -160,7 +208,10 @@ var App = (function () {
       const f = a === b ? a.sym + ' = ' + b.sym : cat.formulas[a.id + '>' + b.id];
       return decimal() === ',' ? f.replace(/(\d)\.(\d)/g, '$1,$2') : f;
     }
-    return '1 ' + a.sym + ' = ' + show(convert(1, a, b)) + ' ' + b.sym;
+    const one = convert(Fraction(1), a, b);
+    // Reciprocal pairs, such as mpg and L/100 km: b = k ÷ a.
+    if (a !== b && (a.reciprocal || b.reciprocal)) return b.sym + ' = ' + show(one) + ' \u00F7 ' + a.sym;
+    return '1 ' + a.sym + ' = ' + show(one) + ' ' + b.sym;
   }
 
   /* A unit clicked in the list becomes the To unit; the quantity stays. */
@@ -187,6 +238,8 @@ var App = (function () {
   }
 
   /* ---------- Events ---------- */
+  catsEl.addEventListener('scroll', updateFades, { passive: true });
+  window.addEventListener('resize', updateFades);
   fromVal.addEventListener('input', () => { typed('from', fromVal.value); update(); });
   toVal.addEventListener('input', () => { typed('to', toVal.value); update(); });
   fromSel.addEventListener('change', update);
@@ -197,6 +250,14 @@ var App = (function () {
     if (source.text !== null) typed(source.side, source.text);
     update();
     save();
+  });
+
+  // The ⓘ buttons open and close their note; Escape closes it.
+  ['from', 'to'].forEach((side) => {
+    infoBtn[side].addEventListener('click', () => toggleInfo(side, noteEl[side].hidden));
+    infoBtn[side].addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !noteEl[side].hidden) { toggleInfo(side, false); e.stopPropagation(); }
+    });
   });
 
   // Swap the units; each value moves with its unit, unchanged.
@@ -257,6 +318,12 @@ var App = (function () {
   update();
 
   /* update redraws the page; values gives the exact numbers behind both
-     boxes (for tests and debugging). */
-  return { update, values };
+     boxes as fraction text such as '1/10' (for tests and debugging). */
+  return {
+    update,
+    values: () => {
+      const v = values();
+      return { from: v.from === null ? null : String(v.from), to: v.to === null ? null : String(v.to) };
+    }
+  };
 })();

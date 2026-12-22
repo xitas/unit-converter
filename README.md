@@ -6,9 +6,10 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 
 ## Features
 
-- **10 measurement types:** length, mass, temperature, volume, area, speed, time, data, energy and pressure
+- **19 measurement types:** length, mass, temperature, volume, area, speed, time, data, energy, pressure, angle, frequency, power, force, torque, density, flow rate, data rate and fuel economy
+- **Exact:** every unit is stored as an exact fraction and every conversion is exact, so 1 ft is exactly 12 in and A → B → A always gives back A. Rounding is only for display.
+- **Sources:** the ⓘ button next to a unit shows its definition and where it comes from, such as "1 ft = 0.3048 m exactly. Source: NIST SP 811"
 - **Two-way conversion:** type in either box and the other updates
-- **Full precision:** rounding is only for display, so Swap and the unit list never lose digits
 - **Swap** the two units with one click
 - **Every unit at once:** see the value in all units of the category and click one to use it
 - **Precision control:** 4, 6, 8 or 10 significant digits
@@ -27,7 +28,8 @@ A fast unit converter built with plain HTML, CSS and JavaScript. No frameworks, 
 ├── assets/
 │   ├── css/style.css        # Styles
 │   └── js/
-│       ├── units.js         # Categories and unit definitions (global: Units)
+│       ├── fraction.js      # Exact fractions with BigInt (global: Fraction)
+│       ├── units.js         # Categories and exact unit definitions, with sources (global: Units)
 │       ├── convert.js       # Conversion through the base unit (global: Convert)
 │       ├── number.js        # Parsing and formatting numbers (global: NumberText)
 │       ├── settings.js      # Saving and loading settings (global: Settings)
@@ -106,7 +108,19 @@ docker run --rm --ipc=host -v "$PWD:/work" -v /work/node_modules -w /work \
   bash -c "npm ci && npx playwright test"
 ```
 
-In PowerShell, use `${PWD}` instead of `$PWD`, and put the command on one line.
+In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of `docker`. Otherwise Git Bash rewrites `/work` into a Windows path and Docker stops with "the working directory … is invalid":
+
+```bash
+MSYS_NO_PATHCONV=1 docker run --rm --ipc=host -v "$PWD:/work" -v /work/node_modules -w /work \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
+  bash -c "npm ci && npx playwright test"
+```
+
+In PowerShell, on one line:
+
+```powershell
+docker run --rm --ipc=host -v "${PWD}:/work" -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.66.1-noble bash -c "npm ci && npx playwright test"
+```
 
 ### Continuous integration
 
@@ -120,27 +134,36 @@ Each job has a 5-minute limit and each step its own limit. When a browser test f
 
 ## How it works
 
-Each category has a base unit (meter, kilogram, kelvin, liter, square meter, meter per second, second, byte, joule, pascal). A value is converted to the base unit and then to the target unit.
+Numbers are exact fractions with BigInt numerators and denominators (`assets/js/fraction.js`). Typed text is read exactly: 0.1 is 1/10, and 1e3 is 1000.
 
-Most units are a single factor. Temperature uses formulas instead, because Celsius and Fahrenheit do not share a zero point with Kelvin.
+Each category has a base unit, and each unit an exact factor: how many base units one of it equals. A value is converted to the base unit and then to the target unit; each pair of units is worked out once and cached.
+
+- Temperatures multiply, then add an exact offset, because Celsius and Fahrenheit don't share a zero point with kelvin.
+- L/100 km is the reciprocal of the other fuel economy units (km/L = 100 ÷ value), so 0 can't be converted to or from it.
+- The radian needs π, which no fraction can hold exactly: it uses π to 50 decimal places, accurate to more than 40 digits. Every other unit is exact by definition.
+
+Results are rounded only when written out, to the chosen number of significant digits, **half away from zero**: an exact half always rounds to the larger magnitude, as people round by hand (0.125 → 0.13 and −2.5 → −3).
 
 ## Add a unit or a category
 
-Open `assets/js/units.js` and edit the `CATEGORIES` list.
+Open `assets/js/units.js` and edit the `categories` list.
 
-Add a unit to an existing category with `lin(id, name, symbol, factor)`, where `factor` is how many base units one of the new unit equals:
+Add a unit with `u(id, name, symbol, factor, source)`. The factor is an exact Fraction, how many base units one of the new unit equals, written from its definition with `q('decimal text')` and the shared constants. The source gives the definition, the reference and, if needed, a note:
 
 ```js
-lin('ly', 'Light year', 'ly', 9.4607304725808e15)  // in the Length category
+u('fur', 'Furlong', 'fur', FT.mul(F(660)), src('1 furlong = 660 ft = 201.168 m', HB44))  // in Length
 ```
 
-Add a new category by adding an object with `id`, `label`, the default `from` and `to` unit ids, and a `units` list.
+Then add the unit to the table in `tests/unit/units.test.js`, with its factor worked out again from the source, and a known value to `tests/unit/convert.test.js`.
+
+Add a new category by adding an object with `id`, `label`, the default `from` and `to` unit ids, and a `units` list with one base unit of factor 1.
 
 ## Notes
 
-- Volume units are US customary (US gallon, cup, pint and so on).
-- A year is 365.25 days.
-- KB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
+- US and UK units are always marked, such as Gallon (US) and Gallon (UK).
+- A year is 365.25 days (the Julian year), a decade 10 such years, and a month 30.436875 days, the average Gregorian month (365.2425 days ÷ 12).
+- The calorie comes in two kinds, both listed: thermochemical (4.184 J, used for food) and international (4.1868 J).
+- kB, MB and GB use 1,000 bytes. KiB, MiB and GiB use 1,024 bytes.
 - Results are rounded to the chosen number of significant digits. Numbers from 0.000001 up to 1e15 are written in full; smaller and larger ones in exponent notation (1.5e-7, 2e+20).
 - Typing: the decimal separator is a period or a comma (your choice). The other one, or a space, may separate thousands in groups of three: 1,234.5 or 1 234.5 with a period, 1.234,5 with a comma. Exponents such as 1e3 work; 0x, 0b and 0o numbers don't.
 - Temperatures below absolute zero are rejected.

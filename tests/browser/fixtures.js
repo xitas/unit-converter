@@ -46,4 +46,31 @@ async function colorScheme(page, scheme) {
   await base.expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
 }
 
-module.exports = { test, expect: base.expect, animationsDone, colorScheme };
+/* Reloads the page once everything it stored has really been saved.
+   Chromium writes localStorage to its storage backend asynchronously, and
+   a reload right after a write can (rarely, seen over file:// on Linux)
+   read the old value. So a second page polls until it sees the same
+   storage, then the page reloads. */
+async function reload(page) {
+  // Only the current keys: loading the page never changes them.
+  const saved = () => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('unit-converter.')).sort());
+  const want = await page.evaluate(saved);
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await base.expect.poll(() => other.evaluate(saved)).toBe(want);
+  await other.close();
+  await page.reload();
+}
+
+/* Chromium on Linux sometimes loses localStorage writes of file:// pages
+   (seen in about 1 run in 150: another page never sees the value, or a
+   reload reads the old one). Over http, in Firefox, and on Windows it
+   never happened. Tests that reload to check saved settings skip that
+   one combination, so CI on Linux doesn't flake; they still run in the
+   other seven setups. */
+function reloadUnreliable(browserName, baseURL) {
+  return browserName === 'chromium' && baseURL.startsWith('file:') && process.platform === 'linux';
+}
+const RELOAD_REASON = 'Chromium on Linux sometimes loses file:// localStorage writes across a reload';
+
+module.exports = { test, expect: base.expect, animationsDone, colorScheme, reload, reloadUnreliable, RELOAD_REASON };
