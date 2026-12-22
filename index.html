@@ -55,6 +55,19 @@
       };
     })();
   </script>
+  <meta name="theme-color" content="#f2f2f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
+  <script>
+    // The app manifest (installing, shortcuts) only over http and https:
+    // opened from disk (file://), the browser can't read it and would log
+    // an error.
+    if (/^https?:$/.test(location.protocol)) {
+      var manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.webmanifest';
+      document.head.appendChild(manifest);
+    }
+  </script>
   <!-- app-icon: written by tools/make-icons.js -->
   <link rel="icon" href="assets/icons/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
@@ -69,6 +82,7 @@
         <h1>Unit Converter</h1>
         <p>Pick a measurement type, enter a value and read the result. Type in either box and the other updates.</p>
       </div>
+      <div class="top-actions">
       <div id="theme" class="theme" role="group" aria-label="Theme">
         <button type="button" class="icon-btn" data-choice="system" aria-label="System theme" aria-pressed="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -89,7 +103,12 @@
           <span class="tip" aria-hidden="true">Dark theme</span>
         </button>
       </div>
+      <!-- Shown where the browser offers installing (and on iPhone and iPad).
+           Its space is always kept, so the header never moves. -->
+      <button id="installApp" class="btn-plain install" type="button" hidden>Install app</button>
+      </div>
     </header>
+    <p id="installNote" class="link-note" role="status"></p>
 
     <p id="linkNote" class="link-note" role="status"></p>
 

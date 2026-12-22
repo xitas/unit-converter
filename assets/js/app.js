@@ -661,6 +661,55 @@ var App = (function () {
     });
   }
 
+  /* ---------- Install app ----------
+     Shown where the browser offers installing, hidden once installed. On
+     iPhone and iPad (no offer there) it says how: Share, Add to Home Screen. */
+  const installBtn = $('installApp');
+  const installNote = $('installNote');
+  let installPrompt = null;
+  const overHttp = () => /^https?:$/.test(location.protocol);
+  const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const isIOS = () => Pwa.isIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+
+  function syncInstall() {
+    const wasFocused = document.activeElement === installBtn;
+    installBtn.hidden = !overHttp() || isInstalled() || !(installPrompt || isIOS());
+    // Focus doesn't vanish with the button.
+    if (wasFocused && installBtn.hidden) themeButtons[0].focus();
+  }
+
+  installBtn.addEventListener('click', async () => {
+    if (installPrompt) {
+      const prompt = installPrompt;
+      installPrompt = null; // each offer can be used once
+      try {
+        prompt.prompt();
+        await prompt.userChoice;
+      } catch (e) { /* closed */ }
+      syncInstall();
+      return;
+    }
+    if (isIOS()) installNote.textContent = Pwa.IOS_TIP;
+  });
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // the page's own button instead of the browser's banner
+    installPrompt = e;
+    syncInstall();
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    syncInstall();
+    installNote.textContent = 'Unit Converter is installed.';
+  });
+
+  /* The Search units shortcut (?action=search): focus the search box, and
+     drop the query, so reloading doesn't do it again. */
+  function startupAction() {
+    if (Pwa.launchAction(location.href) !== 'search') return;
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* not allowed here */ }
+    searchEl.focus();
+  }
+
   /* ---------- Updates: "A new version is available." ----------
      Never reloads by itself. Reload keeps the conversion: it goes into the
      address hash, as Copy link makes it, and comes back like a share link. */
@@ -730,6 +779,8 @@ var App = (function () {
   update();
   openLink();
   started = true;
+  syncInstall();
+  startupAction();
   registerWorker();
 
   /* update redraws the page; values gives the exact numbers behind both

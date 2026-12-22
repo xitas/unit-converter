@@ -1,0 +1,38 @@
+{
+  "id": "./",
+  "name": "Unit Converter",
+  "short_name": "Units",
+  "description": "Convert units exactly, in your browser: length, mass, temperature and 16 more. Works offline; nothing you type leaves your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f2",
+  "theme_color": "#f2f2f2",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search units",
+      "short_name": "Search",
+      "description": "Find a unit, or type a quick conversion such as 5 km to mi",
+      "url": "./?action=search",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Length",
+      "description": "Convert lengths",
+      "url": "./#c=length",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Temperature",
+      "description": "Convert temperatures",
+      "url": "./#c=temperature",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

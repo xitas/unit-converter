@@ -84,7 +84,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 /* Theme switch: icon buttons with a tooltip on hover and keyboard focus */
+.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
 .theme { display: flex; gap: 4px; flex: none; }
+/* Install app keeps its place while hidden, so the header doesn't jump. */
+.install[hidden] { display: inline-flex !important; visibility: hidden; }
+.install { align-items: center; }
 .icon-btn {
   position: relative;
   width: 36px;

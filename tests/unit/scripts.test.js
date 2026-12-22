@@ -88,11 +88,16 @@ test('the Content-Security-Policy meta tag comes before any stylesheet or script
   }
 });
 
-test('the only inline script is the theme script, in <head> before the stylesheet', () => {
-  const inline = (html.match(/<script>/g) || []).length;
-  assert.equal(inline, 1);
-  const at = html.indexOf('<script>');
-  assert.ok(at < html.indexOf('</head>'));
-  assert.ok(at < html.indexOf('<link rel="stylesheet"'));
-  assert.match(html.slice(at, html.indexOf('</script>', at)), /var Theme = /);
+test('the inline scripts are the theme script and the manifest link, in <head> before the stylesheet', () => {
+  const starts = Array.from(html.matchAll(/<script>/g), (m) => m.index);
+  assert.equal(starts.length, 2);
+  const bodies = starts.map((at) => html.slice(at, html.indexOf('</script>', at)));
+  for (const at of starts) {
+    assert.ok(at < html.indexOf('</head>'));
+    assert.ok(at < html.indexOf('<link rel="stylesheet"'));
+  }
+  assert.match(bodies[0], /var Theme = /);
+  // The manifest only over http(s): from file:// the browser would log an error.
+  assert.match(bodies[1], /if \(\/\^https\?:\$\/\.test\(location\.protocol\)\)/);
+  assert.match(bodies[1], /manifest\.href = 'manifest\.webmanifest'/);
 });
