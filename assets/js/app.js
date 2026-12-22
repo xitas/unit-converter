@@ -782,6 +782,7 @@ var App = (function () {
   syncInstall();
   startupAction();
   registerWorker();
+  document.documentElement.setAttribute('data-ready', '');
 
   /* update redraws the page; values gives the exact numbers behind both
      boxes as fraction text such as '1/10' (for tests and debugging). */
